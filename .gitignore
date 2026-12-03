@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build & TypeScript incremental outputs
+dist/
+dist-ssr/
+*.tsbuildinfo
+.vite/
+
+# Test & coverage outputs
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Logs & local environment
+debug.log
+*.log
+npm-debug.log*
+.env
+.env.*
+!.env.example
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json

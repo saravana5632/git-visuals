@@ -1,0 +1,100 @@
+import { motion } from 'framer-motion';
+import { FileCheck2, Undo2 } from 'lucide-react';
+import { getStagedChanges } from '../../engine/helpers';
+import { useGitLabStore } from '../../store/useGitLabStore';
+
+const CRAFT_EASE = [0.22, 1, 0.36, 1] as const;
+
+export function StagingZone() {
+  const repoState = useGitLabStore((s) => s.repoState);
+  const activeAnimation = useGitLabStore((s) => s.activeAnimation);
+  const runCommand = useGitLabStore((s) => s.runCommand);
+  const setInspectedFile = useGitLabStore((s) => s.setInspectedFile);
+
+  const staged = getStagedChanges(repoState);
+  const isActive = activeAnimation?.activeZones.includes('staging');
+
+  return (
+    <section
+      aria-label="Staging area"
+      className={`flex min-w-0 flex-col rounded-2xl border bg-[var(--bg-card)] p-4 transition-colors duration-200 ease-craft ${
+        isActive ? 'border-[var(--zone-staging)]' : 'border-[var(--border-hairline)]'
+      }`}
+    >
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2.5">
+        <div className="flex items-center gap-2">
+          <span className="h-2 w-2 rounded-full bg-[var(--zone-staging)]" />
+          <h3 className="text-sm font-medium text-[var(--text-primary)]">Staging area</h3>
+        </div>
+        <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
+          {staged.length}
+        </span>
+      </div>
+
+      <div className="mt-3 flex-1 space-y-1.5 overflow-y-auto">
+        {!repoState.initialized ? (
+          <div className="rounded-xl border border-dashed border-[var(--border-hairline)] px-3 py-5 text-center text-xs text-[var(--text-muted)]">
+            Uninitialized
+          </div>
+        ) : staged.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[var(--border-hairline)] px-3 py-5 text-center text-xs text-[var(--text-muted)]">
+            Nothing staged
+          </div>
+        ) : (
+          staged.map((item) => {
+            const isHighlighted = activeAnimation?.files?.includes(item.path);
+            return (
+              <motion.div
+                key={item.path}
+                initial={isHighlighted ? { opacity: 0, x: -12 } : { opacity: 0, y: 4 }}
+                animate={{ opacity: 1, x: 0, y: 0 }}
+                transition={{ duration: 0.28, ease: CRAFT_EASE }}
+                className="flex items-center justify-between gap-2 rounded-lg border border-[var(--zone-staging-border)] bg-[var(--zone-staging-bg)] px-2.5 py-1.5"
+              >
+                <button
+                  type="button"
+                  onClick={() => setInspectedFile(item.path)}
+                  className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                >
+                  <FileCheck2
+                    size={14}
+                    strokeWidth={1.5}
+                    className="shrink-0 text-[var(--zone-staging)]"
+                  />
+                  <span className="truncate font-mono text-xs text-[var(--text-primary)]">
+                    {item.path}
+                  </span>
+                </button>
+
+                <div className="flex shrink-0 items-center gap-1">
+                  <span className="rounded bg-[var(--bg-card)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--zone-staging)]">
+                    {item.change === 'deleted' ? '[D]' : '[S]'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => runCommand(`git restore --staged ${item.path}`)}
+                    title={`Unstage ${item.path}`}
+                    aria-label={`Unstage ${item.path}`}
+                    className="inline-flex h-6 w-6 items-center justify-center rounded border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  >
+                    <Undo2 size={12} strokeWidth={1.5} />
+                  </button>
+                </div>
+              </motion.div>
+            );
+          })
+        )}
+      </div>
+
+      {repoState.initialized && staged.length > 0 && (
+        <button
+          type="button"
+          onClick={() => runCommand('git commit -m "Save staged updates"')}
+          className="mt-3 h-8 w-full rounded-lg bg-[var(--primary-btn-bg)] text-xs font-medium text-[var(--primary-btn-ink)] transition-opacity duration-150 ease-craft hover:opacity-90"
+        >
+          Commit staged changes
+        </button>
+      )}
+    </section>
+  );
+}

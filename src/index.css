@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+/*
+ * GitVisuals Graphite Design System
+ * Design tokens & direction craft informed by unslop (Damir Sokolovsky, CC BY 4.0)
+ */
+
+:root,
+[data-theme="dark"] {
+  --bg-sidebar: #0f0f10;
+  --bg-page: #141415;
+  --bg-card: #19191b;
+  --bg-raised: #232325;
+  --bg-terminal: #0c0c0e;
+
+  --border-hairline: rgba(237, 237, 237, 0.08);
+  --border-strong: rgba(237, 237, 237, 0.16);
+
+  --text-primary: #ededed;
+  --text-secondary: #a1a1a6;
+  --text-muted: #85858b;
+
+  --accent: #e05d44;
+  --accent-ink: #141415;
+  --accent-muted: rgba(224, 93, 68, 0.14);
+
+  --primary-btn-bg: #ededed;
+  --primary-btn-ink: #141415;
+
+  /* Semantic Git zone tokens (toned for Graphite) */
+  --zone-working: #d99b26;
+  --zone-working-bg: rgba(217, 155, 38, 0.10);
+  --zone-working-border: rgba(217, 155, 38, 0.28);
+
+  --zone-staging: #4cc38a;
+  --zone-staging-bg: rgba(76, 195, 138, 0.10);
+  --zone-staging-border: rgba(76, 195, 138, 0.28);
+
+  --zone-local: #5b9bd5;
+  --zone-local-bg: rgba(91, 155, 213, 0.10);
+  --zone-local-border: rgba(91, 155, 213, 0.28);
+
+  --zone-remote: #4ea8b8;
+  --zone-remote-bg: rgba(78, 168, 184, 0.10);
+  --zone-remote-border: rgba(78, 168, 184, 0.28);
+
+  --semantic-positive: #4cc38a;
+  --semantic-danger: #e5484d;
+  --semantic-danger-bg: rgba(229, 72, 77, 0.12);
+  --semantic-danger-border: rgba(229, 72, 77, 0.34);
+
+  --grid-dot: rgba(237, 237, 237, 0.045);
+  --shadow-floating: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --top-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg-sidebar: #f4f4f5;
+  --bg-page: #fafafa;
+  --bg-card: #ffffff;
+  --bg-raised: #f0f0f2;
+  --bg-terminal: #161618;
+
+  --border-hairline: rgba(23, 23, 23, 0.08);
+  --border-strong: rgba(23, 23, 23, 0.16);
+
+  --text-primary: #171717;
+  --text-secondary: #4a4a4e;
+  --text-muted: #57575d;
+
+  --accent: #c24127;
+  --accent-ink: #ffffff;
+  --accent-muted: rgba(194, 65, 39, 0.10);
+
+  --primary-btn-bg: #171717;
+  --primary-btn-ink: #ffffff;
+
+  --zone-working: #b45309;
+  --zone-working-bg: rgba(180, 83, 9, 0.08);
+  --zone-working-border: rgba(180, 83, 9, 0.26);
+
+  --zone-staging: #15803d;
+  --zone-staging-bg: rgba(21, 128, 61, 0.08);
+  --zone-staging-border: rgba(21, 128, 61, 0.26);
+
+  --zone-local: #1d4ed8;
+  --zone-local-bg: rgba(29, 78, 216, 0.08);
+  --zone-local-border: rgba(29, 78, 216, 0.26);
+
+  --zone-remote: #0e7490;
+  --zone-remote-bg: rgba(14, 116, 144, 0.08);
+  --zone-remote-border: rgba(14, 116, 144, 0.26);
+
+  --semantic-positive: #16a34a;
+  --semantic-danger: #dc2626;
+  --semantic-danger-bg: rgba(220, 38, 38, 0.08);
+  --semantic-danger-border: rgba(220, 38, 38, 0.28);
+
+  --grid-dot: rgba(23, 23, 23, 0.06);
+  --shadow-floating: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --top-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+
+  color-scheme: light;
+}
+
+@theme {
+  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --ease-unslop: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.graph-paper-bg {
+  background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* Consistent interactive motion curve */
+.ease-craft {
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Visible accessible keyboard focus ring */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
