@@ -1,11 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Archive, ChevronDown, ChevronRight, Trash2, Upload } from 'lucide-react';
 import { useGitLabStore } from '../../store/useGitLabStore';
 
 export function StashDrawer() {
   const stashes = useGitLabStore((s) => s.repoState.stashes);
   const runCommand = useGitLabStore((s) => s.runCommand);
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(stashes.length > 0);
+
+  useEffect(() => {
+    setExpanded(stashes.length > 0);
+  }, [stashes.length]);
 
   return (
     <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)]">
@@ -16,20 +20,24 @@ export function StashDrawer() {
         className="flex h-8 w-full items-center justify-between px-3 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
       >
         <span className="flex items-center gap-2">
-          <Archive size={14} strokeWidth={1.5} className="text-[var(--text-muted)]" />
+          <Archive size={16} strokeWidth={1.5} className="text-[var(--text-muted)]" />
           <span>Stash</span>
           <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
             ({stashes.length})
           </span>
         </span>
-        {expanded ? <ChevronDown size={14} strokeWidth={1.5} /> : <ChevronRight size={14} strokeWidth={1.5} />}
+        {expanded ? (
+          <ChevronDown size={16} strokeWidth={1.5} />
+        ) : (
+          <ChevronRight size={16} strokeWidth={1.5} />
+        )}
       </button>
 
       {expanded && (
         <div className="border-t border-[var(--border-hairline)] p-2">
           {stashes.length === 0 ? (
-            <p className="px-1 py-1 text-[11px] text-[var(--text-muted)]">
-              Stash stack empty
+            <p className="px-1 py-0.5 text-[11px] text-[var(--text-muted)]">
+              No stashed changes
             </p>
           ) : (
             <ul className="space-y-1.5">
@@ -52,9 +60,9 @@ export function StashDrawer() {
                         type="button"
                         onClick={() => runCommand('git stash pop')}
                         title="Pop stash@{0}"
-                        className="inline-flex h-6 items-center gap-1 rounded border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-1.5 text-[11px] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+                        className="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-2 text-[11px] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
                       >
-                        <Upload size={11} strokeWidth={1.5} />
+                        <Upload size={16} strokeWidth={1.5} />
                         <span>Pop</span>
                       </button>
                       <button
@@ -62,9 +70,9 @@ export function StashDrawer() {
                         onClick={() => runCommand('git stash drop')}
                         title="Drop stash@{0}"
                         aria-label="Drop stash entry"
-                        className="inline-flex h-6 w-6 items-center justify-center rounded border border-[var(--border-hairline)] bg-[var(--bg-raised)] text-[var(--text-muted)] hover:text-[var(--semantic-danger)]"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-raised)] text-[var(--text-secondary)] hover:text-[var(--semantic-danger)]"
                       >
-                        <Trash2 size={11} strokeWidth={1.5} />
+                        <Trash2 size={16} strokeWidth={1.5} />
                       </button>
                     </div>
                   )}

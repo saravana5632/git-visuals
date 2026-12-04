@@ -15,24 +15,31 @@ export function LocalRepoZone() {
   return (
     <section
       aria-label="Local repository"
-      className={`flex min-w-0 flex-col rounded-2xl border bg-[var(--bg-card)] p-4 transition-colors duration-200 ease-craft ${
+      className={`flex min-w-0 flex-col rounded-2xl border bg-[var(--bg-card)] p-3 transition-[border-color] duration-200 ease-craft ${
         isActive ? 'border-[var(--zone-local)]' : 'border-[var(--border-hairline)]'
       }`}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2.5">
-        <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-[var(--zone-local)]" />
-          <h3 className="text-sm font-medium text-[var(--text-primary)]">Local repository</h3>
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[var(--zone-local-bg)] font-mono text-[11px] font-medium text-[var(--zone-local)] tabular-nums"
+          >
+            3
+          </span>
+          <h3 className="truncate text-sm font-medium text-[var(--text-primary)]">
+            Local repository
+          </h3>
         </div>
-        <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
+        <span className="shrink-0 font-mono text-xs text-[var(--text-muted)] tabular-nums">
           {commitCount}
         </span>
       </div>
 
       {repoState.mergeState?.inProgress && (
-        <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-bg)] px-3 py-2 text-xs">
+        <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-bg)] px-3 py-2 text-xs">
           <div className="flex items-center gap-2 text-[var(--semantic-danger)]">
-            <AlertTriangle size={14} strokeWidth={1.5} />
+            <AlertTriangle size={16} strokeWidth={1.5} className="shrink-0" />
             <span>
               {repoState.mergeState.mode === 'rebase' ? 'Rebase' : 'Merge'} paused (
               {repoState.mergeState.conflictedPaths.length} conflict)
@@ -42,7 +49,7 @@ export function LocalRepoZone() {
             <button
               type="button"
               onClick={() => setConflictModalPath(repoState.mergeState!.conflictedPaths[0])}
-              className="rounded border border-[var(--semantic-danger-border)] bg-[var(--bg-card)] px-2 py-0.5 font-medium text-[var(--semantic-danger)]"
+              className="rounded-md border border-[var(--semantic-danger-border)] bg-[var(--bg-card)] px-2 py-0.5 font-medium text-[var(--semantic-danger)] hover:bg-[var(--bg-raised)]"
             >
               Resolve
             </button>
@@ -56,7 +63,7 @@ export function LocalRepoZone() {
                     : 'git commit -m "Complete merge"',
                 )
               }
-              className="rounded bg-[var(--primary-btn-bg)] px-2 py-0.5 font-medium text-[var(--primary-btn-ink)]"
+              className="rounded-md bg-[var(--primary-btn-bg)] px-2 py-0.5 font-medium text-[var(--primary-btn-ink)]"
             >
               Finish
             </button>
@@ -64,7 +71,7 @@ export function LocalRepoZone() {
         </div>
       )}
 
-      <div className="mt-3 flex flex-1 flex-col justify-between gap-3">
+      <div className="mt-2.5 flex flex-1 flex-col justify-between gap-2.5">
         {!repoState.initialized ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border-hairline)] p-4 text-center">
             <p className="text-xs text-[var(--text-muted)]">
@@ -73,7 +80,7 @@ export function LocalRepoZone() {
             <button
               type="button"
               onClick={() => runCommand('git init')}
-              className="h-7 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3 font-mono text-xs text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+              className="h-7 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 font-mono text-xs text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             >
               git init
             </button>

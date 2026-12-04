@@ -36,8 +36,6 @@ const QUICK_CHIPS = [
   'git status',
   'git add .',
   'git commit -m "Update"',
-  'git log --oneline',
-  'git branch',
 ];
 
 export function InteractiveTerminal() {
@@ -62,7 +60,7 @@ export function InteractiveTerminal() {
     : repoState.head.type === 'symbolic'
       ? repoState.head.ref
       : `detached@${repoState.head.commitId}`;
-  const promptPrefix = `~/${repoState.repoName || 'project'} (${branchLabel})$`;
+  const promptPrefix = `~/${repoState.repoName || 'repo'} (${branchLabel})$`;
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -76,7 +74,7 @@ export function InteractiveTerminal() {
     const fileCandidates = Object.keys(repoState.workingTree).map((f) => `git add ${f}`);
     const branchCandidates = Object.keys(repoState.branches).map((b) => `git switch ${b}`);
     const pool = Array.from(new Set([...COMMAND_SUGGESTIONS, ...fileCandidates, ...branchCandidates]));
-    return pool.filter((item) => item.toLowerCase().startsWith(trimmed) && item !== trimmed).slice(0, 4);
+    return pool.filter((item) => item.toLowerCase().startsWith(trimmed) && item !== trimmed).slice(0, 3);
   }, [input, repoState.workingTree, repoState.branches]);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -138,6 +136,7 @@ export function InteractiveTerminal() {
 
   return (
     <section
+      role="region"
       aria-label="Simulated Git shell"
       style={{ height: `${heightPx}px` }}
       className="flex shrink-0 flex-col border-t border-[var(--border-hairline)] bg-[var(--bg-terminal)] text-[#ededed]"
@@ -154,14 +153,14 @@ export function InteractiveTerminal() {
       </div>
 
       {/* Terminal Header */}
-      <div className="flex h-8 shrink-0 items-center justify-between gap-2 border-b border-white/10 px-4">
+      <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-white/10 px-4">
         <div className="flex items-center gap-2 whitespace-nowrap">
-          <TerminalIcon size={14} strokeWidth={1.5} className="text-[#a1a1a6]" aria-hidden="true" />
+          <TerminalIcon size={16} strokeWidth={1.5} className="text-[#a1a1a6]" aria-hidden="true" />
           <span className="text-xs font-medium text-[#ededed]">Terminal</span>
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto">
-          <div className="hidden items-center gap-1 lg:flex">
+        <div className="flex items-center gap-2">
+          <div className="hidden items-center gap-1.5 md:flex">
             {QUICK_CHIPS.map((chip) => (
               <button
                 key={chip}
@@ -170,7 +169,7 @@ export function InteractiveTerminal() {
                   setInput(chip);
                   inputRef.current?.focus();
                 }}
-                className="h-6 whitespace-nowrap rounded border border-white/10 bg-white/5 px-2 font-mono text-[11px] text-[#a1a1a6] transition-colors duration-150 hover:border-white/20 hover:text-white"
+                className="h-6 whitespace-nowrap rounded-md border border-white/10 bg-white/[0.04] px-2 font-mono text-[11px] text-[#b4b4ba] transition-colors duration-150 ease-craft hover:border-white/25 hover:text-white"
               >
                 {chip}
               </button>
@@ -181,9 +180,9 @@ export function InteractiveTerminal() {
             onClick={() => runCommand('clear')}
             aria-label="Clear terminal output"
             title="Clear terminal"
-            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-[#85858b] hover:bg-white/10 hover:text-white"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#a1a1a6] transition-colors duration-150 ease-craft hover:bg-white/10 hover:text-white"
           >
-            <Trash2 size={13} strokeWidth={1.5} />
+            <Trash2 size={16} strokeWidth={1.5} />
           </button>
         </div>
       </div>
@@ -241,19 +240,19 @@ export function InteractiveTerminal() {
               onChange={(e) => setCommitMsgDraft(e.target.value)}
               placeholder="Describe your snapshot"
               aria-label="Commit message"
-              className="h-7 min-w-48 flex-1 rounded border border-white/15 bg-black/40 px-2 font-mono text-xs text-white focus:outline-none"
+              className="h-7 min-w-48 flex-1 rounded border border-white/15 bg-black/40 px-2 font-mono text-xs text-white placeholder:text-[#9898a0] focus:outline-none"
               autoFocus
             />
             <button
               type="submit"
-              className="h-7 rounded bg-[#ededed] px-2.5 text-xs font-medium text-[#141415]"
+              className="h-7 rounded-md bg-[#ededed] px-2.5 text-xs font-medium text-[#141415]"
             >
               Commit
             </button>
             <button
               type="button"
               onClick={cancelCommitPrompt}
-              className="h-7 rounded px-2 text-xs text-[#a1a1a6] hover:text-white"
+              className="h-7 rounded-md px-2 text-xs text-[#b4b4ba] hover:text-white"
             >
               Abort
             </button>
@@ -261,9 +260,12 @@ export function InteractiveTerminal() {
         )}
       </div>
 
-      {/* Autocomplete bar */}
+      {/* Autocomplete pills */}
       {matchingAutocomplete.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-white/10 bg-black/30 px-4 py-1">
+        <div className="flex items-center gap-1.5 overflow-x-auto border-t border-white/10 bg-white/[0.03] px-4 py-1.5">
+          <span className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-[#9898a0]">
+            Tab
+          </span>
           {matchingAutocomplete.map((sug) => (
             <button
               key={sug}
@@ -272,7 +274,7 @@ export function InteractiveTerminal() {
                 setInput(sug);
                 inputRef.current?.focus();
               }}
-              className="rounded border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[11px] text-[#d4d4d8] hover:border-white/25"
+              className="shrink-0 rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 font-mono text-[11px] text-[#d4d4d8] transition-colors duration-150 hover:border-white/25 hover:text-white"
             >
               {sug}
             </button>
@@ -293,15 +295,15 @@ export function InteractiveTerminal() {
           aria-label="Git terminal command input"
           spellCheck={false}
           autoComplete="off"
-          className="h-7 min-w-0 flex-1 bg-transparent font-mono text-xs text-white placeholder:text-[#737378] focus:outline-none"
+          className="h-7 min-w-0 flex-1 bg-transparent font-mono text-xs text-white placeholder:text-[#9898a0] focus:outline-none"
         />
         <button
           type="submit"
           aria-label="Execute command"
-          className="inline-flex h-7 items-center gap-1 rounded-md bg-white/10 px-2.5 text-xs text-[#ededed] transition-colors duration-150 hover:bg-white/20"
+          className="inline-flex h-7 items-center gap-1 rounded-md bg-white/10 px-2.5 text-xs font-medium text-[#ededed] transition-colors duration-150 ease-craft hover:bg-white/20"
         >
           <span>Run</span>
-          <CornerDownLeft size={12} strokeWidth={1.5} />
+          <CornerDownLeft size={16} strokeWidth={1.5} />
         </button>
       </form>
     </section>

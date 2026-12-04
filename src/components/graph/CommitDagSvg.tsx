@@ -30,6 +30,8 @@ export function CommitDagSvg() {
   );
 
   const hasOrphans = repoState.orphanedCommitIds.length > 0;
+  const showZoomControls = layout.nodes.length >= 3 || zoom !== 1;
+  const showControls = hasOrphans || showZoomControls;
 
   if (layout.nodes.length === 0) {
     return (
@@ -39,51 +41,19 @@ export function CommitDagSvg() {
     );
   }
 
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-end gap-1">
-          {hasOrphans && (
-            <button
-              type="button"
-              onClick={() => setShowOrphanCommits(!showOrphanCommits)}
-              title="Toggle faded orphaned/rebased commits"
-              className="inline-flex h-6 items-center gap-1 rounded border border-[var(--border-hairline)] bg-[var(--bg-page)] px-1.5 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            >
-              {showOrphanCommits ? <Eye size={12} strokeWidth={1.5} /> : <EyeOff size={12} strokeWidth={1.5} />}
-              <span>Ghosts</span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setZoom((z) => Math.max(0.75, Number((z - 0.15).toFixed(2))))}
-            aria-label="Zoom out commit graph"
-            className="inline-flex h-6 w-6 items-center justify-center rounded border border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-          >
-            <ZoomOut size={12} strokeWidth={1.5} />
-          </button>
-          <button
-            type="button"
-            onClick={() => setZoom(1)}
-            aria-label="Reset commit graph zoom"
-            className="inline-flex h-6 w-6 items-center justify-center rounded border border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-          >
-            <Maximize2 size={12} strokeWidth={1.5} />
-          </button>
-          <button
-            type="button"
-            onClick={() => setZoom((z) => Math.min(1.45, Number((z + 0.15).toFixed(2))))}
-            aria-label="Zoom in commit graph"
-            className="inline-flex h-6 w-6 items-center justify-center rounded border border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-          >
-            <ZoomIn size={12} strokeWidth={1.5} />
-          </button>
-      </div>
+  const maxLabelX = Math.max(
+    ...layout.nodes.map((node) => Math.max(node.x + 16, layout.laneCount * 26 + 24)),
+  );
+  const effectiveWidth = Math.max(layout.width, maxLabelX + 184);
+  const effectiveHeight = layout.height + (showControls ? 28 : 8);
 
-      <div className="max-h-96 overflow-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)]">
+  return (
+    <div className="relative flex flex-1 flex-col">
+      <div className="max-h-96 flex-1 overflow-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)]">
         <svg
-          width={Math.round(layout.width * zoom)}
-          height={Math.round(layout.height * zoom)}
-          viewBox={`0 0 ${layout.width} ${layout.height}`}
+          width={Math.round(effectiveWidth * zoom)}
+          height={Math.round(effectiveHeight * zoom)}
+          viewBox={`0 0 ${effectiveWidth} ${effectiveHeight}`}
           role="group"
           aria-label="Local repository commit history graph"
           className="block min-w-full"
@@ -109,7 +79,8 @@ export function CommitDagSvg() {
             const laneColor = LANE_COLORS[node.lane % LANE_COLORS.length];
             const isSelected = inspectedCommitId === node.commit.id;
             const isHighlighted = activeAnimation?.commitId === node.commit.id;
-            const labelX = Math.max(node.x + 16, layout.laneCount * 26 + 26);
+            const labelX = Math.max(node.x + 16, layout.laneCount * 26 + 24);
+            const pillWidth = Math.max(168, effectiveWidth - labelX - 8);
 
             return (
               <motion.g
@@ -141,27 +112,27 @@ export function CommitDagSvg() {
                 />
 
                 {/* Commit Row Card */}
-                <foreignObject x={labelX} y={node.y - 22} width={Math.max(145, layout.width - labelX - 6)} height={46}>
+                <foreignObject x={labelX} y={node.y - 25} width={pillWidth} height={52}>
                   <div
-                    className={`flex flex-col justify-center rounded-lg border px-2 py-1 transition-colors duration-150 ${
+                    className={`flex h-full flex-col justify-center gap-1 rounded-xl border px-3 py-1.5 transition-[border-color] duration-150 ${
                       isSelected
                         ? 'border-[var(--accent)] bg-[var(--bg-raised)]'
                         : 'border-[var(--border-hairline)] bg-[var(--bg-card)] hover:border-[var(--border-strong)]'
                     }`}
                   >
-                    <div className="flex flex-wrap items-center gap-1">
-                      <span className="font-mono text-[11px] font-medium text-[var(--text-primary)]">
+                    <div className="flex items-center gap-1.5 overflow-hidden">
+                      <span className="shrink-0 font-mono text-[11px] font-medium text-[var(--text-primary)]">
                         {node.commit.id}
                       </span>
                       {node.isHead && (
-                        <span className="rounded bg-[var(--accent)] px-1 py-0.2 font-mono text-[10px] font-medium text-[var(--accent-ink)]">
+                        <span className="shrink-0 rounded-md bg-[var(--accent)] px-1.5 py-0.5 font-mono text-[10px] leading-none font-medium text-[var(--accent-ink)]">
                           HEAD
                         </span>
                       )}
                       {node.branchLabels.map((b) => (
                         <span
                           key={b}
-                          className="rounded border border-[var(--zone-local-border)] bg-[var(--zone-local-bg)] px-1 font-mono text-[10px] text-[var(--zone-local)]"
+                          className="shrink-0 rounded-md border border-[var(--zone-local-border)] bg-[var(--zone-local-bg)] px-1.5 py-0.5 font-mono text-[10px] leading-none font-medium text-[var(--zone-local)]"
                         >
                           {b}
                         </span>
@@ -169,18 +140,21 @@ export function CommitDagSvg() {
                       {node.remoteLabels.map((r) => (
                         <span
                           key={r}
-                          className="rounded border border-[var(--zone-remote-border)] bg-[var(--zone-remote-bg)] px-1 font-mono text-[10px] text-[var(--zone-remote)]"
+                          className="shrink-0 rounded-md border border-[var(--zone-remote-border)] bg-[var(--zone-remote-bg)] px-1.5 py-0.5 font-mono text-[10px] leading-none text-[var(--zone-remote)]"
                         >
                           {r}
                         </span>
                       ))}
                       {node.commit.rebasedFromId && (
-                        <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                        <span className="shrink-0 font-mono text-[10px] text-[var(--text-muted)]">
                           replayed
                         </span>
                       )}
                     </div>
-                    <p className="truncate text-[11px] text-[var(--text-secondary)]" title={node.commit.message}>
+                    <p
+                      className="truncate text-xs leading-tight text-[var(--text-secondary)]"
+                      title={node.commit.message}
+                    >
                       {node.commit.message}
                     </p>
                   </div>
@@ -190,6 +164,54 @@ export function CommitDagSvg() {
           })}
         </svg>
       </div>
+
+      {showControls && (
+        <div className="absolute right-2 bottom-2 z-10 flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)]/95 p-0.5 backdrop-blur-xs">
+          {hasOrphans && (
+            <button
+              type="button"
+              onClick={() => setShowOrphanCommits(!showOrphanCommits)}
+              title="Toggle faded orphaned or rebased commits"
+              className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
+            >
+              {showOrphanCommits ? (
+                <Eye size={16} strokeWidth={1.5} aria-hidden="true" />
+              ) : (
+                <EyeOff size={16} strokeWidth={1.5} aria-hidden="true" />
+              )}
+              <span>Ghosts</span>
+            </button>
+          )}
+          {showZoomControls && (
+            <>
+              <button
+                type="button"
+                onClick={() => setZoom((z) => Math.max(0.75, Number((z - 0.15).toFixed(2))))}
+                aria-label="Zoom out commit graph"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
+              >
+                <ZoomOut size={16} strokeWidth={1.5} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setZoom(1)}
+                aria-label="Reset commit graph zoom"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
+              >
+                <Maximize2 size={16} strokeWidth={1.5} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setZoom((z) => Math.min(1.45, Number((z + 0.15).toFixed(2))))}
+                aria-label="Zoom in commit graph"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
+              >
+                <ZoomIn size={16} strokeWidth={1.5} />
+              </button>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -24,7 +24,7 @@ export function ChallengePanel() {
         </span>
       </div>
 
-      <div className="flex-1 space-y-4 overflow-y-auto p-4">
+      <div className="flex-1 space-y-3 overflow-y-auto p-4">
         <div>
           <label htmlFor="challenge-select" className="block text-xs font-medium text-[var(--text-secondary)]">
             Mission
@@ -43,38 +43,42 @@ export function ChallengePanel() {
           </select>
         </div>
 
-        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] p-4">
+        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] p-3.5">
           <div className="flex items-center justify-between gap-2">
             <span className="rounded border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2 py-0.5 text-[11px] capitalize text-[var(--text-secondary)]">
               {mission.difficulty}
             </span>
             <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
-              Commands: {commandHistory.length} (par {mission.parCommands})
+              {commandHistory.length} cmds (par {mission.parCommands})
             </span>
           </div>
-          <h3 className="mt-2.5 text-sm font-medium text-[var(--text-primary)]">{mission.title}</h3>
-          <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">{mission.brief}</p>
+          <h3 className="mt-2 text-sm font-medium text-[var(--text-primary)]">{mission.title}</h3>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{mission.brief}</p>
         </div>
 
         <div>
-          <p className="text-xs font-medium text-[var(--text-primary)]">Goal checklist</p>
-          <ul className="mt-2 space-y-1.5">
+          <p className="text-xs font-medium text-[var(--text-secondary)]">Goal checklist</p>
+          <ul className="mt-1.5 space-y-1.5">
             {mission.assertions.map((a) => {
               const livePass = a.check(repoState);
               return (
                 <li
                   key={a.id}
-                  className="flex items-start gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-2 text-xs"
+                  className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-xs ${
+                    livePass
+                      ? 'border-[var(--zone-staging-border)] bg-[var(--zone-staging-bg)]'
+                      : 'border-[var(--border-hairline)] bg-[var(--bg-page)]'
+                  }`}
                 >
                   {livePass ? (
                     <CheckCircle2
-                      size={15}
+                      size={16}
                       strokeWidth={1.5}
                       className="mt-0.5 shrink-0 text-[var(--semantic-positive)]"
                     />
                   ) : (
                     <Circle
-                      size={15}
+                      size={16}
                       strokeWidth={1.5}
                       className="mt-0.5 shrink-0 text-[var(--text-muted)]"
                     />
@@ -90,13 +94,13 @@ export function ChallengePanel() {
 
         {challengeEvaluation && (
           <div
-            className={`rounded-xl border p-4 text-xs ${
+            className={`rounded-xl border p-3.5 text-xs ${
               challengeEvaluation.passedAll
                 ? 'border-[var(--zone-staging-border)] bg-[var(--zone-staging-bg)]'
                 : 'border-[var(--zone-working-border)] bg-[var(--zone-working-bg)]'
             }`}
           >
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="font-medium text-[var(--text-primary)]">
                 {challengeEvaluation.passedAll ? 'Mission passed' : 'Keep iterating'}
               </span>
@@ -109,7 +113,7 @@ export function ChallengePanel() {
               {[1, 2, 3].map((idx) => (
                 <Star
                   key={idx}
-                  size={14}
+                  size={16}
                   strokeWidth={1.5}
                   className={
                     idx <= challengeEvaluation.stars
@@ -151,7 +155,7 @@ export function ChallengePanel() {
         <button
           type="button"
           onClick={evaluateActiveChallenge}
-          className="h-9 flex-1 rounded-lg bg-[var(--primary-btn-bg)] text-xs font-medium text-[var(--primary-btn-ink)] transition-opacity duration-150 ease-craft hover:opacity-90"
+          className="h-9 flex-1 rounded-lg bg-[var(--primary-btn-bg)] px-3 text-xs font-medium text-[var(--primary-btn-ink)] transition-opacity duration-150 ease-craft hover:opacity-90"
         >
           Evaluate repository state
         </button>
@@ -159,9 +163,9 @@ export function ChallengePanel() {
           type="button"
           onClick={() => selectChallenge(mission.id)}
           aria-label="Restart challenge mission"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
         >
-          <RotateCcw size={15} strokeWidth={1.5} />
+          <RotateCcw size={16} strokeWidth={1.5} />
         </button>
       </div>
     </div>

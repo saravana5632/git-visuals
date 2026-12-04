@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   GitBranch,
@@ -6,6 +7,7 @@ import {
   Moon,
   RotateCcw,
   ShieldCheck,
+  SlidersHorizontal,
   Sun,
   Undo2,
   X,
@@ -47,6 +49,37 @@ export function HeaderBar({ isSidebarOpen, onToggleSidebar }: HeaderBarProps) {
   const setGlossaryOpen = useGitLabStore((s) => s.setGlossaryOpen);
   const setGitVsGithubOpen = useGitLabStore((s) => s.setGitVsGithubOpen);
 
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const optionsContainerRef = useRef<HTMLDivElement>(null);
+  const optionsButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!optionsOpen) return;
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        optionsContainerRef.current &&
+        !optionsContainerRef.current.contains(event.target as Node)
+      ) {
+        setOptionsOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOptionsOpen(false);
+        optionsButtonRef.current?.focus();
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [optionsOpen]);
+
   const headText = !repoState.initialized
     ? 'No repository'
     : repoState.head.type === 'symbolic'
@@ -60,8 +93,8 @@ export function HeaderBar({ isSidebarOpen, onToggleSidebar }: HeaderBarProps) {
   ];
 
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-sidebar)] px-4">
-      <div className="flex items-center gap-3">
+    <header className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-sidebar)] px-3 py-2 sm:h-14 sm:flex-nowrap sm:gap-3 sm:px-4 sm:py-0">
+      <div className="flex items-center gap-2 sm:gap-3">
         <button
           type="button"
           onClick={onToggleSidebar}
@@ -69,7 +102,11 @@ export function HeaderBar({ isSidebarOpen, onToggleSidebar }: HeaderBarProps) {
           aria-label={isSidebarOpen ? 'Close command library' : 'Open command library'}
           aria-expanded={isSidebarOpen}
         >
-          {isSidebarOpen ? <X size={16} strokeWidth={1.5} /> : <Menu size={16} strokeWidth={1.5} />}
+          {isSidebarOpen ? (
+            <X size={16} strokeWidth={1.5} aria-hidden="true" />
+          ) : (
+            <Menu size={16} strokeWidth={1.5} aria-hidden="true" />
+          )}
         </button>
 
         <div className="flex items-center gap-2">
@@ -82,7 +119,7 @@ export function HeaderBar({ isSidebarOpen, onToggleSidebar }: HeaderBarProps) {
         </div>
 
         <span
-          className={`hidden items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-xs sm:inline-flex ${
+          className={`hidden items-center gap-1 rounded-md border px-2 py-1 font-mono text-xs md:inline-flex ${
             repoState.head.type === 'detached'
               ? 'border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-bg)] text-[var(--semantic-danger)]'
               : 'border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)]'
@@ -91,27 +128,12 @@ export function HeaderBar({ isSidebarOpen, onToggleSidebar }: HeaderBarProps) {
         >
           {headText}
         </span>
-
-        {mode === 'learn' && (
-          <label className="hidden items-center gap-2 xl:flex">
-            <span className="sr-only">Starter scenario</span>
-            <select
-              aria-label="Starter scenario"
-              value={activePresetId}
-              onChange={(e) => loadPreset(e.target.value as StarterPresetId)}
-              className="h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 text-xs text-[var(--text-secondary)] transition-colors duration-150 ease-craft hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-            >
-              {PRESET_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
       </div>
 
-      <nav aria-label="Learning modes" className="flex items-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] p-0.5">
+      <nav
+        aria-label="Learning modes"
+        className="order-3 flex w-full items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] p-1 sm:order-none sm:w-auto"
+      >
         {modes.map((m) => {
           const active = mode === m.id;
           return (
@@ -120,7 +142,7 @@ export function HeaderBar({ isSidebarOpen, onToggleSidebar }: HeaderBarProps) {
               type="button"
               onClick={() => setMode(m.id)}
               aria-current={active ? 'page' : undefined}
-              className={`h-7 rounded-md px-3 text-xs font-medium transition-colors duration-150 ease-craft ${
+              className={`h-7 flex-1 rounded-md px-3 text-xs font-medium transition-colors duration-150 ease-craft sm:flex-initial ${
                 active
                   ? 'bg-[var(--bg-raised)] text-[var(--text-primary)] shadow-[var(--top-highlight)]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -132,31 +154,14 @@ export function HeaderBar({ isSidebarOpen, onToggleSidebar }: HeaderBarProps) {
         })}
       </nav>
 
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setGitVsGithubOpen(true)}
-          className="hidden h-8 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 text-xs text-[var(--text-secondary)] transition-colors duration-150 ease-craft hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)] md:inline-flex"
-        >
-          <HelpCircle size={16} strokeWidth={1.5} aria-hidden="true" />
-          <span>Git vs GitHub</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setGlossaryOpen(true)}
-          className="hidden h-8 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 text-xs text-[var(--text-secondary)] transition-colors duration-150 ease-craft hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)] xl:inline-flex"
-        >
-          <BookOpen size={16} strokeWidth={1.5} aria-hidden="true" />
-          <span>Glossary</span>
-        </button>
-
+      <div className="flex items-center gap-1 sm:gap-2">
         <button
           type="button"
           onClick={undoLastStep}
           disabled={undoStack.length === 0}
+          aria-label="Undo"
           title="Undo last step"
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 text-xs text-[var(--text-secondary)] transition-colors duration-150 ease-craft hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-45"
+          className="inline-flex h-8 w-8 items-center justify-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] text-xs text-[var(--text-secondary)] transition-colors duration-150 ease-craft hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto sm:px-3"
         >
           <Undo2 size={16} strokeWidth={1.5} aria-hidden="true" />
           <span className="hidden sm:inline">Undo</span>
@@ -165,43 +170,148 @@ export function HeaderBar({ isSidebarOpen, onToggleSidebar }: HeaderBarProps) {
         <button
           type="button"
           onClick={resetRepository}
+          aria-label="Reset"
           title="Reset repository to scenario start"
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 text-xs text-[var(--text-secondary)] transition-colors duration-150 ease-craft hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
+          className="inline-flex h-8 w-8 items-center justify-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] text-xs text-[var(--text-secondary)] transition-colors duration-150 ease-craft hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)] sm:w-auto sm:px-3"
         >
           <RotateCcw size={16} strokeWidth={1.5} aria-hidden="true" />
           <span className="hidden sm:inline">Reset</span>
         </button>
 
-        <select
-          aria-label="Animation speed"
-          value={animationSpeed}
-          onChange={(e) => setAnimationSpeed(Number(e.target.value) as AnimationSpeed)}
-          className="hidden h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2 font-mono text-xs text-[var(--text-secondary)] sm:block"
-          title="Animation speed"
-        >
-          <option value={0.5}>0.5x</option>
-          <option value={1}>1x</option>
-          <option value={2}>2x</option>
-          <option value={0}>Instant</option>
-        </select>
+        <div ref={optionsContainerRef} className="relative">
+          <button
+            ref={optionsButtonRef}
+            type="button"
+            onClick={() => setOptionsOpen((open) => !open)}
+            aria-label="Options"
+            aria-expanded={optionsOpen}
+            aria-controls="header-options-popover"
+            title="Workspace options and guides"
+            className={`inline-flex h-8 w-8 items-center justify-center gap-2 rounded-lg border text-xs transition-colors duration-150 ease-craft sm:w-auto sm:px-3 ${
+              optionsOpen
+                ? 'border-[var(--border-strong)] bg-[var(--bg-raised)] text-[var(--text-primary)]'
+                : 'border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <SlidersHorizontal size={16} strokeWidth={1.5} aria-hidden="true" />
+            <span className="hidden sm:inline">Options</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setRequireDangerConfirm(!requireDangerConfirm)}
-          title={
-            requireDangerConfirm
-              ? 'Safety prompts on for destructive commands'
-              : 'Safety prompts off'
-          }
-          aria-pressed={requireDangerConfirm}
-          className={`hidden h-8 w-8 items-center justify-center rounded-lg border transition-colors duration-150 ease-craft md:inline-flex ${
-            requireDangerConfirm
-              ? 'border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--semantic-positive)]'
-              : 'border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-muted)]'
-          }`}
-        >
-          <ShieldCheck size={16} strokeWidth={1.5} aria-hidden="true" />
-        </button>
+          {optionsOpen && (
+            <div
+              id="header-options-popover"
+              role="region"
+              aria-label="Workspace options"
+              className="absolute right-0 top-full z-40 mt-2 w-72 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-4 shadow-[var(--shadow-floating)]"
+            >
+              <div className="space-y-3">
+                {mode === 'learn' && (
+                  <div>
+                    <label
+                      htmlFor="starter-scenario-select"
+                      className="block text-xs font-medium text-[var(--text-secondary)]"
+                    >
+                      Starter scenario
+                    </label>
+                    <select
+                      id="starter-scenario-select"
+                      aria-label="Starter scenario"
+                      value={activePresetId}
+                      onChange={(e) => {
+                        loadPreset(e.target.value as StarterPresetId);
+                        setOptionsOpen(false);
+                      }}
+                      className="mt-1 h-8 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] px-2 text-xs text-[var(--text-primary)] transition-colors duration-150 ease-craft hover:border-[var(--border-strong)]"
+                    >
+                      {PRESET_OPTIONS.map((opt) => (
+                        <option key={opt.id} value={opt.id}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                <div>
+                  <label
+                    htmlFor="animation-speed-select"
+                    className="block text-xs font-medium text-[var(--text-secondary)]"
+                  >
+                    Animation speed
+                  </label>
+                  <select
+                    id="animation-speed-select"
+                    aria-label="Animation speed"
+                    value={animationSpeed}
+                    onChange={(e) => setAnimationSpeed(Number(e.target.value) as AnimationSpeed)}
+                    className="mt-1 h-8 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] px-2 font-mono text-xs text-[var(--text-primary)] transition-colors duration-150 ease-craft hover:border-[var(--border-strong)]"
+                  >
+                    <option value={0.5}>0.5x (Slow)</option>
+                    <option value={1}>1x (Normal)</option>
+                    <option value={2}>2x (Fast)</option>
+                    <option value={0}>Instant</option>
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setRequireDangerConfirm(!requireDangerConfirm)}
+                  aria-pressed={requireDangerConfirm}
+                  className="flex w-full items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-2 text-left transition-colors duration-150 ease-craft hover:border-[var(--border-strong)]"
+                >
+                  <span className="flex items-center gap-2">
+                    <ShieldCheck
+                      size={16}
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                      className={
+                        requireDangerConfirm
+                          ? 'text-[var(--semantic-positive)]'
+                          : 'text-[var(--text-muted)]'
+                      }
+                    />
+                    <span className="text-xs text-[var(--text-primary)]">Safety prompts</span>
+                  </span>
+                  <span
+                    className={`rounded px-2 py-1 font-mono text-[11px] ${
+                      requireDangerConfirm
+                        ? 'bg-[var(--zone-staging-bg)] text-[var(--semantic-positive)]'
+                        : 'bg-[var(--bg-raised)] text-[var(--text-secondary)]'
+                    }`}
+                  >
+                    {requireDangerConfirm ? 'On' : 'Off'}
+                  </span>
+                </button>
+
+                <div className="grid grid-cols-2 gap-2 border-t border-[var(--border-hairline)] pt-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGitVsGithubOpen(true);
+                      setOptionsOpen(false);
+                    }}
+                    className="inline-flex h-8 items-center justify-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] px-2 text-xs text-[var(--text-secondary)] transition-colors duration-150 ease-craft hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
+                  >
+                    <HelpCircle size={16} strokeWidth={1.5} aria-hidden="true" />
+                    <span>Git vs GitHub</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGlossaryOpen(true);
+                      setOptionsOpen(false);
+                    }}
+                    className="inline-flex h-8 items-center justify-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] px-2 text-xs text-[var(--text-secondary)] transition-colors duration-150 ease-craft hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
+                  >
+                    <BookOpen size={16} strokeWidth={1.5} aria-hidden="true" />
+                    <span>Glossary</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
 
         <button
           type="button"

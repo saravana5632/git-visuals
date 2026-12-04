@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+  Check,
   ChevronDown,
   ChevronRight,
   Cloud,
@@ -13,7 +14,7 @@ import {
 } from 'lucide-react';
 import { ALL_COMMANDS, getCommandsForCategory } from '../../curriculum/commands';
 import { CATEGORY_LIST } from '../../curriculum/glossary';
-import type { CategoryId, DifficultyLevel } from '../../curriculum/types';
+import type { CategoryId } from '../../curriculum/types';
 import { useGitLabStore } from '../../store/useGitLabStore';
 
 interface CommandLibrarySidebarProps {
@@ -39,15 +40,9 @@ function CategoryIcon({ id }: { id: CategoryId }) {
   }
 }
 
-function difficultyDotClass(level: DifficultyLevel): string {
-  if (level === 'caution') return 'bg-[var(--semantic-danger)]';
-  if (level === 'intermediate') return 'bg-[var(--zone-local)]';
-  return 'bg-[var(--zone-staging)]';
-}
-
 export function CommandLibrarySidebar({ onCloseMobile }: CommandLibrarySidebarProps) {
   const [query, setQuery] = useState('');
-  const [difficultyFilter, setDifficultyFilter] = useState<DifficultyLevel | 'all'>('all');
+  const [beginnerOnly, setBeginnerOnly] = useState(false);
   const [openCategories, setOpenCategories] = useState<Record<CategoryId, boolean>>({
     basics: true,
     files: true,
@@ -67,8 +62,7 @@ export function CommandLibrarySidebar({ onCloseMobile }: CommandLibrarySidebarPr
   const filteredCategories = useMemo(() => {
     return CATEGORY_LIST.map((cat) => {
       const commands = getCommandsForCategory(cat.id).filter((cmd) => {
-        const matchesDifficulty =
-          difficultyFilter === 'all' || cmd.difficulty === difficultyFilter;
+        const matchesDifficulty = !beginnerOnly || cmd.difficulty === 'beginner';
         const matchesSearch =
           !normalizedQuery ||
           cmd.command.toLowerCase().includes(normalizedQuery) ||
@@ -78,7 +72,7 @@ export function CommandLibrarySidebar({ onCloseMobile }: CommandLibrarySidebarPr
       });
       return { cat, commands };
     }).filter((entry) => entry.commands.length > 0);
-  }, [difficultyFilter, normalizedQuery]);
+  }, [beginnerOnly, normalizedQuery]);
 
   const toggleCategory = (id: CategoryId) => {
     setOpenCategories((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -90,7 +84,7 @@ export function CommandLibrarySidebar({ onCloseMobile }: CommandLibrarySidebarPr
       className="flex h-full w-60 shrink-0 flex-col border-r border-[var(--border-hairline)] bg-[var(--bg-sidebar)]"
     >
       <div className="border-b border-[var(--border-hairline)] p-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-medium text-[var(--text-primary)]">Commands</h2>
           <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
             {completedCommands.length}/{ALL_COMMANDS.length} tried
@@ -101,7 +95,7 @@ export function CommandLibrarySidebar({ onCloseMobile }: CommandLibrarySidebarPr
           <Search
             size={16}
             strokeWidth={1.5}
-            className="pointer-events-none absolute top-2 left-2.5 text-[var(--text-muted)]"
+            className="pointer-events-none absolute top-2 left-2 text-[var(--text-muted)]"
             aria-hidden="true"
           />
           <input
@@ -114,21 +108,32 @@ export function CommandLibrarySidebar({ onCloseMobile }: CommandLibrarySidebarPr
           />
         </div>
 
-        <div className="mt-2 flex items-center gap-1" role="group" aria-label="Filter by difficulty">
-          {(['all', 'beginner', 'intermediate', 'caution'] as const).map((lvl) => (
+        <div className="mt-2 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setBeginnerOnly((value) => !value)}
+            aria-pressed={beginnerOnly}
+            className={`inline-flex h-6 items-center rounded-full border px-3 text-xs transition-colors duration-150 ease-craft ${
+              beginnerOnly
+                ? 'border-[var(--border-strong)] bg-[var(--bg-raised)] text-[var(--text-primary)]'
+                : 'border-[var(--border-hairline)] bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            Beginner only
+          </button>
+
+          {(normalizedQuery || beginnerOnly) && (
             <button
-              key={lvl}
               type="button"
-              onClick={() => setDifficultyFilter(lvl)}
-              className={`h-6 flex-1 rounded-md text-[11px] font-medium capitalize transition-colors duration-150 ease-craft ${
-                difficultyFilter === lvl
-                  ? 'bg-[var(--bg-raised)] text-[var(--text-primary)]'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
-              }`}
+              onClick={() => {
+                setQuery('');
+                setBeginnerOnly(false);
+              }}
+              className="text-xs text-[var(--text-muted)] transition-colors duration-150 ease-craft hover:text-[var(--text-primary)]"
             >
-              {lvl === 'all' ? 'All' : lvl}
+              Reset
             </button>
-          ))}
+          )}
         </div>
       </div>
 
@@ -140,7 +145,7 @@ export function CommandLibrarySidebar({ onCloseMobile }: CommandLibrarySidebarPr
         ) : (
           <div className="space-y-2">
             {filteredCategories.map(({ cat, commands }) => {
-              const isOpen = Boolean(normalizedQuery || difficultyFilter !== 'all' || openCategories[cat.id]);
+              const isOpen = Boolean(normalizedQuery || beginnerOnly || openCategories[cat.id]);
               return (
                 <section key={cat.id} aria-label={`Category: ${cat.title}`}>
                   <button
@@ -155,18 +160,17 @@ export function CommandLibrarySidebar({ onCloseMobile }: CommandLibrarySidebarPr
                       </span>
                       <span>{cat.title}</span>
                     </span>
-                    <span className="flex items-center gap-1.5 text-[var(--text-muted)]">
-                      <span className="font-mono text-[11px] tabular-nums">{commands.length}</span>
+                    <span className="text-[var(--text-muted)]">
                       {isOpen ? (
-                        <ChevronDown size={14} strokeWidth={1.5} aria-hidden="true" />
+                        <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" />
                       ) : (
-                        <ChevronRight size={14} strokeWidth={1.5} aria-hidden="true" />
+                        <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
                       )}
                     </span>
                   </button>
 
                   {isOpen && (
-                    <ul className="mt-1 space-y-0.5 pl-2">
+                    <ul className="mt-1 space-y-1 pl-2">
                       {commands.map((cmd) => {
                         const isSelected = selectedCommandId === cmd.id;
                         const isDone = completedCommands.includes(cmd.id);
@@ -178,23 +182,20 @@ export function CommandLibrarySidebar({ onCloseMobile }: CommandLibrarySidebarPr
                                 selectCommand(cmd.id);
                                 onCloseMobile?.();
                               }}
-                              className={`flex h-8 w-full items-center justify-between rounded-lg px-2.5 text-left transition-colors duration-150 ease-craft ${
+                              aria-current={isSelected ? 'true' : undefined}
+                              className={`flex h-8 w-full items-center justify-between gap-2 rounded-lg px-3 text-left transition-colors duration-150 ease-craft ${
                                 isSelected
                                   ? 'border border-[var(--border-hairline)] bg-[var(--bg-raised)] text-[var(--text-primary)] shadow-[var(--top-highlight)]'
                                   : 'border border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]'
                               }`}
                             >
-                              <span className="flex items-center gap-2 truncate font-mono text-xs">
-                                <span
-                                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${difficultyDotClass(cmd.difficulty)}`}
-                                  title={`Difficulty: ${cmd.difficulty}`}
-                                />
-                                <span className="truncate">{cmd.label}</span>
-                              </span>
+                              <span className="truncate font-mono text-xs">{cmd.label}</span>
                               {isDone && (
-                                <span
-                                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--semantic-positive)]"
-                                  title="Tried in simulator"
+                                <Check
+                                  size={16}
+                                  strokeWidth={1.5}
+                                  className="shrink-0 text-[var(--semantic-positive)]"
+                                  aria-label="Tried in simulator"
                                 />
                               )}
                             </button>

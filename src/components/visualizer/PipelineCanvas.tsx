@@ -9,6 +9,13 @@ import { WorkingZone } from './WorkingZone';
 
 const CRAFT_EASE = [0.22, 1, 0.36, 1] as const;
 
+const PIPELINE_STEPS = [
+  { id: 'working', num: '1', label: 'Working', colorVar: 'var(--zone-working)' },
+  { id: 'staging', num: '2', label: 'Staging', colorVar: 'var(--zone-staging)' },
+  { id: 'local', num: '3', label: 'Local', colorVar: 'var(--zone-local)' },
+  { id: 'remote', num: '4', label: 'Remote', colorVar: 'var(--zone-remote)' },
+] as const;
+
 export function PipelineCanvas() {
   const activeAnimation = useGitLabStore((s) => s.activeAnimation);
   const animationSpeed = useGitLabStore((s) => s.animationSpeed);
@@ -29,11 +36,49 @@ export function PipelineCanvas() {
   }, [activeAnimation, animationSpeed, advanceAnimation, flushAnimations]);
 
   return (
-    <div className="graph-paper-bg flex flex-1 flex-col overflow-y-auto p-4">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-medium text-[var(--text-primary)]">
-          4-Zone Git pipeline
-        </h2>
+    <div className="graph-paper-bg flex flex-1 flex-col overflow-y-auto p-3 sm:p-4">
+      <div className="mb-3 flex min-h-8 flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-3">
+          <h2 className="text-sm font-medium text-[var(--text-primary)]">
+            4-zone Git pipeline
+          </h2>
+
+          <nav
+            aria-label="Pipeline flow order"
+            className="hidden items-center gap-1.5 text-xs text-[var(--text-secondary)] min-[1400px]:inline-flex"
+          >
+            {PIPELINE_STEPS.map((step, idx) => {
+              const isStepActive = activeAnimation?.activeZones.includes(step.id);
+              return (
+                <span key={step.id} className="inline-flex items-center gap-1.5">
+                  {idx > 0 && (
+                    <ArrowRight
+                      size={16}
+                      strokeWidth={1.5}
+                      className="text-[var(--text-muted)]"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors duration-150 ${
+                      isStepActive
+                        ? 'bg-[var(--bg-card)] font-medium text-[var(--text-primary)]'
+                        : 'text-[var(--text-secondary)]'
+                    }`}
+                  >
+                    <span
+                      className="font-mono text-[11px] tabular-nums"
+                      style={{ color: step.colorVar }}
+                    >
+                      {step.num}
+                    </span>
+                    <span>{step.label}</span>
+                  </span>
+                </span>
+              );
+            })}
+          </nav>
+        </div>
 
         <AnimatePresence mode="wait">
           {activeAnimation && (
@@ -43,16 +88,16 @@ export function PipelineCanvas() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.22, ease: CRAFT_EASE }}
-              className="flex items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-card)] px-3 py-1.5"
+              className="ml-auto flex h-7 items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] pr-0.5 pl-2.5"
             >
-              <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]" />
               <span className="text-xs font-medium text-[var(--text-primary)]">
                 {activeAnimation.title}
               </span>
               {activeAnimation.fromZone && activeAnimation.toZone && (
-                <span className="hidden items-center gap-1 font-mono text-[11px] text-[var(--text-muted)] sm:inline-flex">
+                <span className="hidden items-center gap-1 font-mono text-[11px] text-[var(--text-secondary)] sm:inline-flex">
                   <span>{activeAnimation.fromZone}</span>
-                  <ArrowRight size={12} strokeWidth={1.5} />
+                  <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
                   <span>{activeAnimation.toZone}</span>
                 </span>
               )}
@@ -60,9 +105,9 @@ export function PipelineCanvas() {
                 type="button"
                 onClick={flushAnimations}
                 aria-label="Skip animation step"
-                className="ml-1 inline-flex h-5 items-center gap-1 rounded border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-1.5 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                className="inline-flex h-6 items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-2 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
-                <FastForward size={11} strokeWidth={1.5} />
+                <FastForward size={16} strokeWidth={1.5} aria-hidden="true" />
                 <span>Next</span>
               </button>
             </motion.div>
@@ -70,7 +115,7 @@ export function PipelineCanvas() {
         </AnimatePresence>
       </div>
 
-      <div className="grid flex-1 grid-cols-1 gap-3 md:grid-cols-2 min-[1400px]:grid-cols-[1fr_0.95fr_1.45fr_1.2fr]">
+      <div className="grid flex-1 grid-cols-1 gap-3 md:grid-cols-2 min-[1400px]:grid-cols-[1fr_0.95fr_1.5fr_1.15fr]">
         <WorkingZone />
         <StagingZone />
         <LocalRepoZone />

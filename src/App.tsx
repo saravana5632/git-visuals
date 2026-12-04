@@ -25,6 +25,17 @@ export function App() {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
 
+  useEffect(() => {
+    if (!isSidebarOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsSidebarOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isSidebarOpen]);
+
   const rightPanel =
     mode === 'learn' ? (
       <CommandExplainerPanel />
@@ -44,8 +55,12 @@ export function App() {
         />
 
         {/* Mobile View Switcher (< lg) */}
-        <div className="flex border-b border-[var(--border-hairline)] bg-[var(--bg-sidebar)] px-3 py-1.5 lg:hidden">
-          <div className="grid w-full grid-cols-3 gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] p-0.5">
+        <div className="flex border-b border-[var(--border-hairline)] bg-[var(--bg-sidebar)] px-3 py-2 lg:hidden">
+          <div
+            role="group"
+            aria-label="Mobile workspace view"
+            className="grid w-full grid-cols-3 gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] p-1"
+          >
             {(
               [
                 { id: 'visualizer', label: 'Visualizer', Icon: Layers },
@@ -57,13 +72,14 @@ export function App() {
                 key={id}
                 type="button"
                 onClick={() => setMobilePane(id)}
-                className={`flex h-7 items-center justify-center gap-1.5 rounded-md text-xs font-medium ${
+                aria-pressed={mobilePane === id}
+                className={`flex h-7 items-center justify-center gap-1 rounded-md text-xs font-medium transition-colors duration-150 ease-craft ${
                   mobilePane === id
-                    ? 'bg-[var(--bg-raised)] text-[var(--text-primary)]'
-                    : 'text-[var(--text-muted)]'
+                    ? 'bg-[var(--bg-raised)] text-[var(--text-primary)] shadow-[var(--top-highlight)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                <Icon size={13} strokeWidth={1.5} />
+                <Icon size={16} strokeWidth={1.5} aria-hidden="true" />
                 <span>{label}</span>
               </button>
             ))}
@@ -84,7 +100,7 @@ export function App() {
                 onClick={() => setIsSidebarOpen(false)}
                 aria-hidden="true"
               />
-              <div className="relative z-50 h-full">
+              <div className="relative z-50 h-full shadow-[var(--shadow-floating)]">
                 <CommandLibrarySidebar onCloseMobile={() => setIsSidebarOpen(false)} />
               </div>
             </div>
@@ -102,7 +118,7 @@ export function App() {
 
             <div
               className={`${
-                mobilePane === 'terminal' ? 'flex flex-1 flex-col' : 'hidden lg:block'
+                mobilePane === 'terminal' ? 'flex min-h-0 flex-1 flex-col' : 'hidden lg:block'
               }`}
             >
               <InteractiveTerminal />
@@ -116,7 +132,7 @@ export function App() {
               mobilePane === 'guide'
                 ? 'absolute inset-0 z-30 block'
                 : 'hidden'
-            } h-full w-full shrink-0 border-l border-[var(--border-hairline)] bg-[var(--bg-sidebar)] lg:static lg:block lg:w-80`}
+            } h-full w-full shrink-0 overflow-hidden border-l border-[var(--border-hairline)] bg-[var(--bg-sidebar)] lg:static lg:block lg:w-72 xl:w-80`}
           >
             {rightPanel}
           </aside>

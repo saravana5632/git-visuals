@@ -6,6 +6,23 @@ import { useGitLabStore } from '../../store/useGitLabStore';
 
 const CRAFT_EASE = [0.22, 1, 0.36, 1] as const;
 
+function getStatusTitle(status: string): string {
+  switch (status) {
+    case 'untracked':
+      return 'Untracked file';
+    case 'modified':
+      return 'Modified file';
+    case 'deleted':
+      return 'Deleted file';
+    case 'renamed':
+      return 'Renamed file';
+    case 'conflicted':
+      return 'Merge conflict';
+    default:
+      return 'Clean file';
+  }
+}
+
 export function WorkingZone() {
   const repoState = useGitLabStore((s) => s.repoState);
   const activeAnimation = useGitLabStore((s) => s.activeAnimation);
@@ -34,24 +51,31 @@ export function WorkingZone() {
   return (
     <section
       aria-label="Working directory"
-      className={`flex min-w-0 flex-col rounded-2xl border bg-[var(--bg-card)] p-4 transition-colors duration-200 ease-craft ${
+      className={`flex min-w-0 flex-col rounded-2xl border bg-[var(--bg-card)] p-3 transition-[border-color] duration-200 ease-craft ${
         isActive ? 'border-[var(--zone-working)]' : 'border-[var(--border-hairline)]'
       }`}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2.5">
-        <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-[var(--zone-working)]" />
-          <h3 className="text-sm font-medium text-[var(--text-primary)]">Working directory</h3>
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[var(--zone-working-bg)] font-mono text-[11px] font-medium text-[var(--zone-working)] tabular-nums"
+          >
+            1
+          </span>
+          <h3 className="truncate text-sm font-medium text-[var(--text-primary)]">
+            Working directory
+          </h3>
         </div>
-        <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
+        <span className="shrink-0 font-mono text-xs text-[var(--text-muted)] tabular-nums">
           {files.length}
         </span>
       </div>
 
-      <div className="mt-3 flex-1 space-y-1.5 overflow-y-auto">
+      <div className="mt-2.5 flex-1 space-y-1.5 overflow-y-auto">
         {files.length === 0 ? (
           <div className="rounded-xl border border-dashed border-[var(--border-hairline)] px-3 py-5 text-center text-xs text-[var(--text-muted)]">
-            No files
+            No files yet
           </div>
         ) : (
           files.map((file) => {
@@ -66,11 +90,11 @@ export function WorkingZone() {
                 initial={isAnimatingFile ? { opacity: 0.4, y: -4 } : false}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.24, ease: CRAFT_EASE }}
-                className={`group flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 transition-colors duration-150 ${
+                className={`group flex items-center justify-between gap-1.5 rounded-lg border px-2 py-1.5 transition-[border-color] duration-150 ${
                   isConflicted
                     ? 'border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-bg)]'
                     : isDirty
-                      ? 'border-[var(--zone-working-border)] bg-[var(--zone-working-bg)]'
+                      ? 'border-[var(--zone-working-border)] bg-[var(--bg-page)]'
                       : 'border-[var(--border-hairline)] bg-[var(--bg-page)]'
                 }`}
               >
@@ -83,13 +107,13 @@ export function WorkingZone() {
                 >
                   {isConflicted ? (
                     <AlertTriangle
-                      size={14}
+                      size={16}
                       strokeWidth={1.5}
                       className="shrink-0 text-[var(--semantic-danger)]"
                     />
                   ) : (
                     <FileText
-                      size={14}
+                      size={16}
                       strokeWidth={1.5}
                       className="shrink-0 text-[var(--text-muted)]"
                     />
@@ -100,6 +124,7 @@ export function WorkingZone() {
                         ? 'text-[var(--text-muted)] line-through'
                         : 'text-[var(--text-primary)]'
                     }`}
+                    title={file.path}
                   >
                     {file.path}
                   </span>
@@ -108,10 +133,11 @@ export function WorkingZone() {
                 <div className="flex shrink-0 items-center gap-1">
                   {isDirty && (
                     <span
+                      title={getStatusTitle(file.status)}
                       className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-medium ${
                         isConflicted
-                          ? 'bg-[var(--semantic-danger)] text-white'
-                          : 'bg-[var(--bg-card)] text-[var(--zone-working)]'
+                          ? 'border border-[var(--semantic-danger-border)] bg-[var(--bg-card)] text-[var(--semantic-danger)]'
+                          : 'bg-[var(--zone-working-bg)] text-[var(--zone-working)]'
                       }`}
                     >
                       {mapStatusBadge(file.status)}
@@ -122,7 +148,7 @@ export function WorkingZone() {
                     <button
                       type="button"
                       onClick={() => setConflictModalPath(file.path)}
-                      className="h-6 rounded border border-[var(--semantic-danger-border)] bg-[var(--bg-card)] px-2 text-[11px] font-medium text-[var(--semantic-danger)] hover:bg-[var(--bg-raised)]"
+                      className="h-6 rounded-md border border-[var(--semantic-danger-border)] bg-[var(--bg-card)] px-2 text-[11px] font-medium text-[var(--semantic-danger)] hover:bg-[var(--bg-raised)]"
                     >
                       Resolve
                     </button>
@@ -133,7 +159,7 @@ export function WorkingZone() {
                           type="button"
                           onClick={() => runCommand(`git add ${file.path}`)}
                           title={`Stage ${file.path}`}
-                          className="h-6 rounded border border-[var(--border-hairline)] bg-[var(--bg-card)] px-1.5 font-mono text-[11px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                          className="h-6 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-card)] px-1.5 font-mono text-[11px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                         >
                           add
                         </button>
@@ -144,9 +170,9 @@ export function WorkingZone() {
                           onClick={() => deleteWorkingFile(file.path)}
                           aria-label={`Delete ${file.path}`}
                           title={`Delete ${file.path}`}
-                          className="inline-flex h-6 w-6 items-center justify-center rounded text-[var(--text-muted)] opacity-70 hover:bg-[var(--bg-card)] hover:text-[var(--semantic-danger)] hover:opacity-100"
+                          className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[var(--text-muted)] opacity-75 transition-opacity hover:bg-[var(--bg-card)] hover:text-[var(--semantic-danger)] hover:opacity-100 focus-visible:opacity-100"
                         >
-                          <Trash2 size={12} strokeWidth={1.5} />
+                          <Trash2 size={16} strokeWidth={1.5} />
                         </button>
                       )}
                     </>
@@ -159,7 +185,7 @@ export function WorkingZone() {
       </div>
 
       {isAdding ? (
-        <form onSubmit={handleCreate} className="mt-3 space-y-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] p-2.5">
+        <form onSubmit={handleCreate} className="mt-2.5 space-y-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] p-2.5">
           <input
             type="text"
             value={newFileName}
@@ -181,7 +207,7 @@ export function WorkingZone() {
             <button
               type="button"
               onClick={() => setIsAdding(false)}
-              className="h-7 rounded-md px-2.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              className="h-7 rounded-md px-2.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
               Cancel
             </button>
@@ -197,9 +223,9 @@ export function WorkingZone() {
         <button
           type="button"
           onClick={() => setIsAdding(true)}
-          className="mt-3 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] text-xs font-medium text-[var(--text-secondary)] transition-colors duration-150 ease-craft hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+          className="mt-2.5 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-[var(--border-strong)] bg-transparent text-xs font-medium text-[var(--text-secondary)] transition-colors duration-150 ease-craft hover:border-[var(--text-muted)] hover:bg-[var(--bg-page)] hover:text-[var(--text-primary)]"
         >
-          <Plus size={14} strokeWidth={1.5} />
+          <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
           <span>New file</span>
         </button>
       )}
