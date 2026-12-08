@@ -75,7 +75,7 @@ export function WorkingZone() {
       <div className="mt-2.5 flex-1 space-y-1.5 overflow-y-auto">
         {files.length === 0 ? (
           <div className="rounded-xl border border-dashed border-[var(--border-hairline)] px-3 py-5 text-center text-xs text-[var(--text-muted)]">
-            No files yet
+            Empty
           </div>
         ) : (
           files.map((file) => {
@@ -190,7 +190,7 @@ export function WorkingZone() {
             type="text"
             value={newFileName}
             onChange={(e) => setNewFileName(e.target.value)}
-            placeholder="Filename (e.g., notes.txt)"
+            placeholder="notes.txt"
             aria-label="New filename"
             className="h-8 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 font-mono text-xs text-[var(--text-primary)] focus:outline-none"
             autoFocus
@@ -198,7 +198,7 @@ export function WorkingZone() {
           <textarea
             value={newFileContent}
             onChange={(e) => setNewFileContent(e.target.value)}
-            placeholder="Optional file text"
+            placeholder="File content"
             aria-label="New file content"
             rows={2}
             className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] p-2 font-mono text-xs text-[var(--text-primary)] focus:outline-none"

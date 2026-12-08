@@ -1,8 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
   Check,
-  ChevronDown,
-  ChevronRight,
   Cloud,
   FileText,
   GitBranch,
@@ -12,7 +10,7 @@ import {
   Search,
   Terminal,
 } from 'lucide-react';
-import { ALL_COMMANDS, getCommandsForCategory } from '../../curriculum/commands';
+import { getCommandsForCategory } from '../../curriculum/commands';
 import { CATEGORY_LIST } from '../../curriculum/glossary';
 import type { CategoryId } from '../../curriculum/types';
 import { useGitLabStore } from '../../store/useGitLabStore';
@@ -43,15 +41,6 @@ function CategoryIcon({ id }: { id: CategoryId }) {
 export function CommandLibrarySidebar({ onCloseMobile }: CommandLibrarySidebarProps) {
   const [query, setQuery] = useState('');
   const [beginnerOnly, setBeginnerOnly] = useState(false);
-  const [openCategories, setOpenCategories] = useState<Record<CategoryId, boolean>>({
-    basics: true,
-    files: true,
-    commits: false,
-    branching: false,
-    remote: false,
-    undo: false,
-    collaboration: false,
-  });
 
   const selectedCommandId = useGitLabStore((s) => s.selectedCommandId);
   const selectCommand = useGitLabStore((s) => s.selectCommand);
@@ -74,10 +63,6 @@ export function CommandLibrarySidebar({ onCloseMobile }: CommandLibrarySidebarPr
     }).filter((entry) => entry.commands.length > 0);
   }, [beginnerOnly, normalizedQuery]);
 
-  const toggleCategory = (id: CategoryId) => {
-    setOpenCategories((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-
   return (
     <aside
       aria-label="Command library"
@@ -86,9 +71,6 @@ export function CommandLibrarySidebar({ onCloseMobile }: CommandLibrarySidebarPr
       <div className="border-b border-[var(--border-hairline)] p-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-medium text-[var(--text-primary)]">Commands</h2>
-          <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
-            {completedCommands.length}/{ALL_COMMANDS.length} tried
-          </span>
         </div>
 
         <div className="relative mt-3">
@@ -140,73 +122,54 @@ export function CommandLibrarySidebar({ onCloseMobile }: CommandLibrarySidebarPr
       <div className="flex-1 overflow-y-auto px-3 py-3">
         {filteredCategories.length === 0 ? (
           <p className="px-2 py-4 text-xs text-[var(--text-muted)]">
-            No matching commands found.
+            No matches
           </p>
         ) : (
-          <div className="space-y-2">
-            {filteredCategories.map(({ cat, commands }) => {
-              const isOpen = Boolean(normalizedQuery || beginnerOnly || openCategories[cat.id]);
-              return (
-                <section key={cat.id} aria-label={`Category: ${cat.title}`}>
-                  <button
-                    type="button"
-                    onClick={() => toggleCategory(cat.id)}
-                    aria-expanded={isOpen}
-                    className="flex h-8 w-full items-center justify-between rounded-lg px-2 text-left text-xs font-medium text-[var(--text-secondary)] transition-colors duration-150 ease-craft hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
-                  >
-                    <span className="flex items-center gap-2">
-                      <span className="flex w-4 justify-center text-[var(--text-muted)]">
-                        <CategoryIcon id={cat.id} />
-                      </span>
-                      <span>{cat.title}</span>
-                    </span>
-                    <span className="text-[var(--text-muted)]">
-                      {isOpen ? (
-                        <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" />
-                      ) : (
-                        <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
-                      )}
-                    </span>
-                  </button>
+          <div className="space-y-4">
+            {filteredCategories.map(({ cat, commands }) => (
+              <section key={cat.id} aria-label={`Category: ${cat.title}`}>
+                <h3 className="flex h-7 items-center gap-2 px-2 text-xs font-medium text-[var(--text-secondary)]">
+                  <span className="flex w-4 justify-center text-[var(--text-muted)]">
+                    <CategoryIcon id={cat.id} />
+                  </span>
+                  <span>{cat.title}</span>
+                </h3>
 
-                  {isOpen && (
-                    <ul className="mt-1 space-y-1 pl-2">
-                      {commands.map((cmd) => {
-                        const isSelected = selectedCommandId === cmd.id;
-                        const isDone = completedCommands.includes(cmd.id);
-                        return (
-                          <li key={cmd.id}>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                selectCommand(cmd.id);
-                                onCloseMobile?.();
-                              }}
-                              aria-current={isSelected ? 'true' : undefined}
-                              className={`flex h-8 w-full items-center justify-between gap-2 rounded-lg px-3 text-left transition-colors duration-150 ease-craft ${
-                                isSelected
-                                  ? 'border border-[var(--border-hairline)] bg-[var(--bg-raised)] text-[var(--text-primary)] shadow-[var(--top-highlight)]'
-                                  : 'border border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]'
-                              }`}
-                            >
-                              <span className="truncate font-mono text-xs">{cmd.label}</span>
-                              {isDone && (
-                                <Check
-                                  size={16}
-                                  strokeWidth={1.5}
-                                  className="shrink-0 text-[var(--semantic-positive)]"
-                                  aria-label="Tried in simulator"
-                                />
-                              )}
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </section>
-              );
-            })}
+                <ul className="mt-1 space-y-1 pl-2">
+                  {commands.map((cmd) => {
+                    const isSelected = selectedCommandId === cmd.id;
+                    const isDone = completedCommands.includes(cmd.id);
+                    return (
+                      <li key={cmd.id}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            selectCommand(cmd.id);
+                            onCloseMobile?.();
+                          }}
+                          aria-current={isSelected ? 'true' : undefined}
+                          className={`flex h-8 w-full items-center justify-between gap-2 rounded-lg px-3 text-left transition-colors duration-150 ease-craft ${
+                            isSelected
+                              ? 'border border-[var(--border-hairline)] bg-[var(--bg-raised)] text-[var(--text-primary)] shadow-[var(--top-highlight)]'
+                              : 'border border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          <span className="truncate font-mono text-xs">{cmd.label}</span>
+                          {isDone && (
+                            <Check
+                              size={16}
+                              strokeWidth={1.5}
+                              className="shrink-0 text-[var(--semantic-positive)]"
+                              aria-label="Tried in simulator"
+                            />
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
           </div>
         )}
       </div>

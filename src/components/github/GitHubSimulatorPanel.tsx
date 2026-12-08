@@ -92,7 +92,7 @@ export function GitHubSimulatorPanel() {
                 Upstream project: {repoState.remotes.upstream.owner}/{repoState.repoName}
               </p>
               <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                Fork to your GitHub account before cloning and making changes.
+                Fork before cloning or making changes.
               </p>
               <button
                 type="button"
@@ -210,7 +210,7 @@ export function GitHubSimulatorPanel() {
                   <div className="mt-2 space-y-1">
                     {Object.entries(r.branches).length === 0 ? (
                       <p className="text-[11px] text-[var(--text-muted)]">
-                        Empty remote. Push a branch to publish commits.
+                        Empty remote
                       </p>
                     ) : (
                       Object.entries(r.branches).map(([bName, tipId]) => {
@@ -238,7 +238,7 @@ export function GitHubSimulatorPanel() {
             <div className="space-y-2 overflow-y-auto">
               {pullRequests.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-[var(--border-hairline)] px-3 py-5 text-center text-xs text-[var(--text-muted)]">
-                  No pull requests yet. Push a branch and select Open PR.
+                  No pull requests
                 </p>
               ) : (
                 pullRequests.map((pr) => (

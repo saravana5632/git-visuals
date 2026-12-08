@@ -1,6 +1,12 @@
 import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, FastForward } from 'lucide-react';
+import {
+  getActiveBranchName,
+  getStagedChanges,
+  getUnstagedFiles,
+} from '../../engine/helpers';
+import type { GitRepoState } from '../../engine/types';
 import { useGitLabStore } from '../../store/useGitLabStore';
 import { GitHubSimulatorPanel } from '../github/GitHubSimulatorPanel';
 import { LocalRepoZone } from './LocalRepoZone';
@@ -9,18 +15,47 @@ import { WorkingZone } from './WorkingZone';
 
 const CRAFT_EASE = [0.22, 1, 0.36, 1] as const;
 
-const PIPELINE_STEPS = [
-  { id: 'working', num: '1', label: 'Working', colorVar: 'var(--zone-working)' },
-  { id: 'staging', num: '2', label: 'Staging', colorVar: 'var(--zone-staging)' },
-  { id: 'local', num: '3', label: 'Local', colorVar: 'var(--zone-local)' },
-  { id: 'remote', num: '4', label: 'Remote', colorVar: 'var(--zone-remote)' },
-] as const;
+type NextCue =
+  | { kind: 'run'; command: string }
+  | { kind: 'conflict'; label: string; conflictPath: string };
+
+function getNextCue(repoState: GitRepoState): NextCue {
+  if (!repoState.initialized) {
+    return { kind: 'run', command: 'git init' };
+  }
+  const firstConflict = repoState.mergeState?.conflictedPaths[0];
+  if (firstConflict) {
+    return { kind: 'conflict', label: `Resolve ${firstConflict}`, conflictPath: firstConflict };
+  }
+  if (getStagedChanges(repoState).length > 0) {
+    return { kind: 'run', command: 'git commit -m "Update files"' };
+  }
+  if (getUnstagedFiles(repoState).length > 0) {
+    return { kind: 'run', command: 'git add .' };
+  }
+  const branch = getActiveBranchName(repoState);
+  const origin = repoState.remotes.origin;
+  if (branch && origin) {
+    const localTip = repoState.branches[branch];
+    const remoteTip = origin.branches[branch];
+    if (localTip && localTip !== remoteTip) {
+      return { kind: 'run', command: `git push -u origin ${branch}` };
+    }
+  }
+  return { kind: 'run', command: 'git status' };
+}
 
 export function PipelineCanvas() {
+  const mode = useGitLabStore((s) => s.mode);
+  const repoState = useGitLabStore((s) => s.repoState);
+  const runCommand = useGitLabStore((s) => s.runCommand);
+  const setConflictModalPath = useGitLabStore((s) => s.setConflictModalPath);
   const activeAnimation = useGitLabStore((s) => s.activeAnimation);
   const animationSpeed = useGitLabStore((s) => s.animationSpeed);
   const advanceAnimation = useGitLabStore((s) => s.advanceAnimation);
   const flushAnimations = useGitLabStore((s) => s.flushAnimations);
+
+  const nextCue = mode === 'learn' ? getNextCue(repoState) : null;
 
   useEffect(() => {
     if (!activeAnimation) return;
@@ -38,46 +73,29 @@ export function PipelineCanvas() {
   return (
     <div className="graph-paper-bg flex flex-1 flex-col overflow-y-auto p-3 sm:p-4">
       <div className="mb-3 flex min-h-8 flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <h2 className="text-sm font-medium text-[var(--text-primary)]">
             4-zone Git pipeline
           </h2>
 
-          <nav
-            aria-label="Pipeline flow order"
-            className="hidden items-center gap-1.5 text-xs text-[var(--text-secondary)] min-[1400px]:inline-flex"
-          >
-            {PIPELINE_STEPS.map((step, idx) => {
-              const isStepActive = activeAnimation?.activeZones.includes(step.id);
-              return (
-                <span key={step.id} className="inline-flex items-center gap-1.5">
-                  {idx > 0 && (
-                    <ArrowRight
-                      size={16}
-                      strokeWidth={1.5}
-                      className="text-[var(--text-muted)]"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span
-                    className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors duration-150 ${
-                      isStepActive
-                        ? 'bg-[var(--bg-card)] font-medium text-[var(--text-primary)]'
-                        : 'text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    <span
-                      className="font-mono text-[11px] tabular-nums"
-                      style={{ color: step.colorVar }}
-                    >
-                      {step.num}
-                    </span>
-                    <span>{step.label}</span>
-                  </span>
-                </span>
-              );
-            })}
-          </nav>
+          {nextCue && (
+            <div className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+              <span>Next:</span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (nextCue.kind === 'conflict') {
+                    setConflictModalPath(nextCue.conflictPath);
+                  } else {
+                    runCommand(nextCue.command);
+                  }
+                }}
+                className="inline-flex h-7 items-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-raised)]"
+              >
+                {nextCue.kind === 'conflict' ? nextCue.label : nextCue.command}
+              </button>
+            </div>
+          )}
         </div>
 
         <AnimatePresence mode="wait">

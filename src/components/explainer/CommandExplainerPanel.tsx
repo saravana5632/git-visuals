@@ -20,8 +20,6 @@ export function CommandExplainerPanel() {
   const selectTrack = useGitLabStore((s) => s.selectTrack);
   const stepTrackForward = useGitLabStore((s) => s.stepTrackForward);
   const resetTrack = useGitLabStore((s) => s.resetTrack);
-  const beforeSummary = useGitLabStore((s) => s.beforeSummary);
-  const afterSummary = useGitLabStore((s) => s.afterSummary);
 
   const [tab, setTab] = useState<'guide' | 'tracks'>('guide');
 
@@ -202,7 +200,7 @@ export function CommandExplainerPanel() {
           <div className="space-y-2 pt-1">
             <details className="group rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)]">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-xs font-medium text-[var(--text-primary)] select-none hover:text-[var(--text-primary)] [&::-webkit-details-marker]:hidden">
-                <span>Purpose and when to use</span>
+                <span>Purpose</span>
                 <ChevronRight
                   size={16}
                   strokeWidth={1.5}
@@ -223,7 +221,7 @@ export function CommandExplainerPanel() {
 
             <details className="group rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)]">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-xs font-medium text-[var(--text-primary)] select-none [&::-webkit-details-marker]:hidden">
-                <span>Example output</span>
+                <span>Example</span>
                 <ChevronRight
                   size={16}
                   strokeWidth={1.5}
@@ -241,7 +239,7 @@ export function CommandExplainerPanel() {
             {guide.commonMistakes.length > 0 && (
               <details className="group rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)]">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-xs font-medium text-[var(--text-primary)] select-none [&::-webkit-details-marker]:hidden">
-                  <span>Common mistakes ({guide.commonMistakes.length})</span>
+                  <span>Mistakes ({guide.commonMistakes.length})</span>
                   <ChevronRight
                     size={16}
                     strokeWidth={1.5}
@@ -265,7 +263,7 @@ export function CommandExplainerPanel() {
             {guide.relatedCommands.length > 0 && (
               <details className="group rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)]">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-xs font-medium text-[var(--text-primary)] select-none [&::-webkit-details-marker]:hidden">
-                  <span>Related commands</span>
+                  <span>Related</span>
                   <ChevronRight
                     size={16}
                     strokeWidth={1.5}
@@ -287,33 +285,6 @@ export function CommandExplainerPanel() {
                       </button>
                     );
                   })}
-                </div>
-              </details>
-            )}
-
-            {beforeSummary && afterSummary && (
-              <details className="group rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)]">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-xs font-medium text-[var(--text-primary)] select-none [&::-webkit-details-marker]:hidden">
-                  <span>Latest live state delta</span>
-                  <ChevronRight
-                    size={16}
-                    strokeWidth={1.5}
-                    className="shrink-0 text-[var(--text-muted)] transition-transform duration-150 ease-craft group-open:rotate-90"
-                  />
-                </summary>
-                <div className="grid grid-cols-2 gap-2 border-t border-[var(--border-hairline)] px-3 py-2.5 font-mono text-[11px] tabular-nums">
-                  <div className="space-y-0.5 text-[var(--text-muted)]">
-                    <div className="font-sans text-[11px] font-medium text-[var(--text-secondary)]">Before</div>
-                    <div>Working dirty: {beforeSummary.workingDirtyCount}</div>
-                    <div>Staged: {beforeSummary.stagedCount}</div>
-                    <div>Commits: {beforeSummary.commitCount}</div>
-                  </div>
-                  <div className="space-y-0.5 text-[var(--text-primary)]">
-                    <div className="font-sans text-[11px] font-medium text-[var(--text-secondary)]">After</div>
-                    <div>Working dirty: {afterSummary.workingDirtyCount}</div>
-                    <div>Staged: {afterSummary.stagedCount}</div>
-                    <div>Commits: {afterSummary.commitCount}</div>
-                  </div>
                 </div>
               </details>
             )}

@@ -112,7 +112,7 @@ export function StagingZone() {
           onClick={() => runCommand('git commit -m "Save staged updates"')}
           className="mt-2.5 h-8 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-raised)] px-3 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 ease-craft hover:border-[var(--zone-staging)] hover:bg-[var(--zone-staging-bg)]"
         >
-          Commit staged changes
+          Commit staged
         </button>
       )}
     </section>

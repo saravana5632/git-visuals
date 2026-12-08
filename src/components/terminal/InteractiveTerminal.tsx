@@ -263,7 +263,7 @@ export function InteractiveTerminal() {
       {/* Autocomplete pills */}
       {matchingAutocomplete.length > 0 && (
         <div className="flex items-center gap-1.5 overflow-x-auto border-t border-white/10 bg-white/[0.03] px-4 py-1.5">
-          <span className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-[#9898a0]">
+          <span className="shrink-0 font-mono text-[10px] text-[#9898a0]">
             Tab
           </span>
           {matchingAutocomplete.map((sug) => (
@@ -291,7 +291,7 @@ export function InteractiveTerminal() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Type a Git command (e.g., git status)"
+          placeholder="git status"
           aria-label="Git terminal command input"
           spellCheck={false}
           autoComplete="off"
