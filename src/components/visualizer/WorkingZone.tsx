@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
+import { memo, useMemo, useState } from 'react';
+import { m } from 'framer-motion';
 import { AlertTriangle, FileText, Plus, Trash2 } from 'lucide-react';
 import { mapStatusBadge } from '../../engine/helpers';
 import { useGitLabStore } from '../../store/useGitLabStore';
@@ -23,9 +23,11 @@ function getStatusTitle(status: string): string {
   }
 }
 
-export function WorkingZone() {
-  const repoState = useGitLabStore((s) => s.repoState);
-  const activeAnimation = useGitLabStore((s) => s.activeAnimation);
+export const WorkingZone = memo(function WorkingZone() {
+  const initialized = useGitLabStore((s) => s.repoState.initialized);
+  const workingTree = useGitLabStore((s) => s.repoState.workingTree);
+  const isActive = useGitLabStore((s) => s.activeAnimation?.activeZones.includes('working') ?? false);
+  const animatingFiles = useGitLabStore((s) => s.activeAnimation?.files);
   const upsertWorkingFile = useGitLabStore((s) => s.upsertWorkingFile);
   const deleteWorkingFile = useGitLabStore((s) => s.deleteWorkingFile);
   const setInspectedFile = useGitLabStore((s) => s.setInspectedFile);
@@ -36,8 +38,10 @@ export function WorkingZone() {
   const [newFileName, setNewFileName] = useState('');
   const [newFileContent, setNewFileContent] = useState('');
 
-  const files = Object.values(repoState.workingTree).sort((a, b) => a.path.localeCompare(b.path));
-  const isActive = activeAnimation?.activeZones.includes('working');
+  const files = useMemo(
+    () => Object.values(workingTree).sort((a, b) => a.path.localeCompare(b.path)),
+    [workingTree],
+  );
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,12 +85,11 @@ export function WorkingZone() {
           files.map((file) => {
             const isConflicted = file.status === 'conflicted';
             const isDirty = file.status !== 'clean';
-            const isAnimatingFile = activeAnimation?.files?.includes(file.path);
+            const isAnimatingFile = animatingFiles?.includes(file.path);
 
             return (
-              <motion.div
+              <m.div
                 key={file.path}
-                layout="position"
                 initial={isAnimatingFile ? { opacity: 0.4, y: -4 } : false}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.24, ease: CRAFT_EASE }}
@@ -154,7 +157,7 @@ export function WorkingZone() {
                     </button>
                   ) : (
                     <>
-                      {repoState.initialized && isDirty && (
+                      {initialized && isDirty && (
                         <button
                           type="button"
                           onClick={() => runCommand(`git add ${file.path}`)}
@@ -178,7 +181,7 @@ export function WorkingZone() {
                     </>
                   )}
                 </div>
-              </motion.div>
+              </m.div>
             );
           })
         )}
@@ -231,4 +234,4 @@ export function WorkingZone() {
       )}
     </section>
   );
-}
+});

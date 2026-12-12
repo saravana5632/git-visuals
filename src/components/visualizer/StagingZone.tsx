@@ -1,18 +1,19 @@
-import { motion } from 'framer-motion';
+import { memo, useMemo } from 'react';
+import { m } from 'framer-motion';
 import { FileCheck2, Undo2 } from 'lucide-react';
 import { getStagedChanges } from '../../engine/helpers';
 import { useGitLabStore } from '../../store/useGitLabStore';
 
 const CRAFT_EASE = [0.22, 1, 0.36, 1] as const;
 
-export function StagingZone() {
+export const StagingZone = memo(function StagingZone() {
   const repoState = useGitLabStore((s) => s.repoState);
-  const activeAnimation = useGitLabStore((s) => s.activeAnimation);
+  const isActive = useGitLabStore((s) => s.activeAnimation?.activeZones.includes('staging') ?? false);
+  const animatingFiles = useGitLabStore((s) => s.activeAnimation?.files);
   const runCommand = useGitLabStore((s) => s.runCommand);
   const setInspectedFile = useGitLabStore((s) => s.setInspectedFile);
 
-  const staged = getStagedChanges(repoState);
-  const isActive = activeAnimation?.activeZones.includes('staging');
+  const staged = useMemo(() => getStagedChanges(repoState), [repoState]);
 
   return (
     <section
@@ -49,12 +50,12 @@ export function StagingZone() {
           </div>
         ) : (
           staged.map((item) => {
-            const isHighlighted = activeAnimation?.files?.includes(item.path);
+            const isHighlighted = animatingFiles?.includes(item.path);
             const tag = item.change === 'deleted' ? '[D]' : '[S]';
             const tagTitle = item.change === 'deleted' ? 'Staged deletion' : 'Staged change';
 
             return (
-              <motion.div
+              <m.div
                 key={item.path}
                 initial={isHighlighted ? { opacity: 0, x: -12 } : { opacity: 0, y: 4 }}
                 animate={{ opacity: 1, x: 0, y: 0 }}
@@ -100,7 +101,7 @@ export function StagingZone() {
                     <Undo2 size={16} strokeWidth={1.5} />
                   </button>
                 </div>
-              </motion.div>
+              </m.div>
             );
           })
         )}
@@ -117,4 +118,4 @@ export function StagingZone() {
       )}
     </section>
   );
-}
+});

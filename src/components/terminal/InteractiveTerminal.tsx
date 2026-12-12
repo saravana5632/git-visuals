@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { CornerDownLeft, Terminal as TerminalIcon, Trash2 } from 'lucide-react';
-import { useGitLabStore } from '../../store/useGitLabStore';
+import { useGitLabStore, type TerminalEntry } from '../../store/useGitLabStore';
 
 const COMMAND_SUGGESTIONS = [
   'git init',
@@ -38,8 +38,50 @@ const QUICK_CHIPS = [
   'git commit -m "Update"',
 ];
 
+const TerminalLogEntries = memo(function TerminalLogEntries({
+  entries,
+}: {
+  entries: TerminalEntry[];
+}) {
+  return (
+    <>
+      {entries.map((entry) => {
+        if (entry.kind === 'command') {
+          return (
+            <div key={entry.id} className="flex gap-2 text-[#ededed]">
+              <span className="shrink-0 text-[#4cc38a]">{entry.prompt}</span>
+              <span>{entry.text}</span>
+            </div>
+          );
+        }
+
+        const colorClass =
+          entry.kind === 'stderr'
+            ? 'text-[#f87171]'
+            : entry.kind === 'warning'
+              ? 'text-[#fbbf24]'
+              : entry.kind === 'hint'
+                ? 'text-[#60a5fa]'
+                : entry.kind === 'info'
+                  ? 'text-[#4cc38a]'
+                  : 'text-[#d4d4d8]';
+
+        return (
+          <pre key={entry.id} className={`whitespace-pre-wrap break-words font-mono ${colorClass}`}>
+            {entry.text}
+          </pre>
+        );
+      })}
+    </>
+  );
+});
+
 export function InteractiveTerminal() {
-  const repoState = useGitLabStore((s) => s.repoState);
+  const initialized = useGitLabStore((s) => s.repoState.initialized);
+  const repoName = useGitLabStore((s) => s.repoState.repoName);
+  const head = useGitLabStore((s) => s.repoState.head);
+  const workingTree = useGitLabStore((s) => s.repoState.workingTree);
+  const branches = useGitLabStore((s) => s.repoState.branches);
   const terminalEntries = useGitLabStore((s) => s.terminalEntries);
   const commandHistory = useGitLabStore((s) => s.commandHistory);
   const awaitingCommitMessage = useGitLabStore((s) => s.awaitingCommitMessage);
@@ -52,15 +94,16 @@ export function InteractiveTerminal() {
   const [historyCursor, setHistoryCursor] = useState(-1);
   const [heightPx, setHeightPx] = useState(210);
 
+  const sectionRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const branchLabel = !repoState.initialized
+  const branchLabel = !initialized
     ? 'no-git'
-    : repoState.head.type === 'symbolic'
-      ? repoState.head.ref
-      : `detached@${repoState.head.commitId}`;
-  const promptPrefix = `~/${repoState.repoName || 'repo'} (${branchLabel})$`;
+    : head.type === 'symbolic'
+      ? head.ref
+      : `detached@${head.commitId}`;
+  const promptPrefix = `~/${repoName || 'repo'} (${branchLabel})$`;
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -68,14 +111,19 @@ export function InteractiveTerminal() {
     }
   }, [terminalEntries, awaitingCommitMessage]);
 
+  const autocompletePool = useMemo(() => {
+    const fileCandidates = Object.keys(workingTree).map((f) => `git add ${f}`);
+    const branchCandidates = Object.keys(branches).map((b) => `git switch ${b}`);
+    return Array.from(new Set([...COMMAND_SUGGESTIONS, ...fileCandidates, ...branchCandidates]));
+  }, [workingTree, branches]);
+
   const matchingAutocomplete = useMemo(() => {
     const trimmed = input.trimStart().toLowerCase();
     if (!trimmed) return [];
-    const fileCandidates = Object.keys(repoState.workingTree).map((f) => `git add ${f}`);
-    const branchCandidates = Object.keys(repoState.branches).map((b) => `git switch ${b}`);
-    const pool = Array.from(new Set([...COMMAND_SUGGESTIONS, ...fileCandidates, ...branchCandidates]));
-    return pool.filter((item) => item.toLowerCase().startsWith(trimmed) && item !== trimmed).slice(0, 3);
-  }, [input, repoState.workingTree, repoState.branches]);
+    return autocompletePool
+      .filter((item) => item.toLowerCase().startsWith(trimmed) && item !== trimmed)
+      .slice(0, 3);
+  }, [input, autocompletePool]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -122,11 +170,23 @@ export function InteractiveTerminal() {
     e.preventDefault();
     const startY = e.clientY;
     const startH = heightPx;
+    let latestH = startH;
+    let rafId = 0;
+
     const onMove = (ev: MouseEvent) => {
-      const nextH = Math.max(150, Math.min(380, startH + (startY - ev.clientY)));
-      setHeightPx(nextH);
+      latestH = Math.max(150, Math.min(380, startH + (startY - ev.clientY)));
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(() => {
+          rafId = 0;
+          if (sectionRef.current) {
+            sectionRef.current.style.height = `${latestH}px`;
+          }
+        });
+      }
     };
     const onUp = () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      setHeightPx(latestH);
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
     };
@@ -136,6 +196,7 @@ export function InteractiveTerminal() {
 
   return (
     <section
+      ref={sectionRef}
       role="region"
       aria-label="Simulated Git shell"
       style={{ height: `${heightPx}px` }}
@@ -196,33 +257,7 @@ export function InteractiveTerminal() {
         onClick={() => inputRef.current?.focus()}
         className="flex-1 space-y-1 overflow-y-auto px-4 py-2 font-mono text-xs leading-relaxed"
       >
-        {terminalEntries.map((entry) => {
-          if (entry.kind === 'command') {
-            return (
-              <div key={entry.id} className="flex gap-2 text-[#ededed]">
-                <span className="shrink-0 text-[#4cc38a]">{entry.prompt}</span>
-                <span>{entry.text}</span>
-              </div>
-            );
-          }
-
-          const colorClass =
-            entry.kind === 'stderr'
-              ? 'text-[#f87171]'
-              : entry.kind === 'warning'
-                ? 'text-[#fbbf24]'
-                : entry.kind === 'hint'
-                  ? 'text-[#60a5fa]'
-                  : entry.kind === 'info'
-                    ? 'text-[#4cc38a]'
-                    : 'text-[#d4d4d8]';
-
-          return (
-            <pre key={entry.id} className={`whitespace-pre-wrap break-words font-mono ${colorClass}`}>
-              {entry.text}
-            </pre>
-          );
-        })}
+        <TerminalLogEntries entries={terminalEntries} />
 
         {awaitingCommitMessage && (
           <form

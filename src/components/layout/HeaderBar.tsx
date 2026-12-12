@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   GitBranch,
@@ -31,7 +31,7 @@ const PRESET_OPTIONS: Array<{ id: StarterPresetId; label: string }> = [
   { id: 'github-collab-ready', label: 'GitHub fork & PR lab' },
 ];
 
-export function HeaderBar({ isSidebarOpen, onToggleSidebar }: HeaderBarProps) {
+export const HeaderBar = memo(function HeaderBar({ isSidebarOpen, onToggleSidebar }: HeaderBarProps) {
   const mode = useGitLabStore((s) => s.mode);
   const setMode = useGitLabStore((s) => s.setMode);
   const theme = useGitLabStore((s) => s.theme);
@@ -40,8 +40,12 @@ export function HeaderBar({ isSidebarOpen, onToggleSidebar }: HeaderBarProps) {
   const setAnimationSpeed = useGitLabStore((s) => s.setAnimationSpeed);
   const requireDangerConfirm = useGitLabStore((s) => s.requireDangerConfirm);
   const setRequireDangerConfirm = useGitLabStore((s) => s.setRequireDangerConfirm);
-  const repoState = useGitLabStore((s) => s.repoState);
-  const undoStack = useGitLabStore((s) => s.undoStack);
+  const initialized = useGitLabStore((s) => s.repoState.initialized);
+  const headType = useGitLabStore((s) => s.repoState.head.type);
+  const headRef = useGitLabStore((s) =>
+    s.repoState.head.type === 'symbolic' ? s.repoState.head.ref : s.repoState.head.commitId,
+  );
+  const undoCount = useGitLabStore((s) => s.undoStack.length);
   const undoLastStep = useGitLabStore((s) => s.undoLastStep);
   const resetRepository = useGitLabStore((s) => s.resetRepository);
   const activePresetId = useGitLabStore((s) => s.activePresetId);
@@ -80,11 +84,11 @@ export function HeaderBar({ isSidebarOpen, onToggleSidebar }: HeaderBarProps) {
     };
   }, [optionsOpen]);
 
-  const headText = !repoState.initialized
+  const headText = !initialized
     ? 'No repository'
-    : repoState.head.type === 'symbolic'
-      ? `HEAD -> ${repoState.head.ref}`
-      : `DETACHED @ ${repoState.head.commitId}`;
+    : headType === 'symbolic'
+      ? `HEAD -> ${headRef}`
+      : `DETACHED @ ${headRef}`;
 
   const modes: Array<{ id: AppMode; label: string }> = [
     { id: 'learn', label: 'Learn' },
@@ -120,7 +124,7 @@ export function HeaderBar({ isSidebarOpen, onToggleSidebar }: HeaderBarProps) {
 
         <span
           className={`hidden items-center gap-1 rounded-md border px-2 py-1 font-mono text-xs md:inline-flex ${
-            repoState.head.type === 'detached'
+            headType === 'detached'
               ? 'border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-bg)] text-[var(--semantic-danger)]'
               : 'border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)]'
           }`}
@@ -158,7 +162,7 @@ export function HeaderBar({ isSidebarOpen, onToggleSidebar }: HeaderBarProps) {
         <button
           type="button"
           onClick={undoLastStep}
-          disabled={undoStack.length === 0}
+          disabled={undoCount === 0}
           aria-label="Undo"
           title="Undo last step"
           className="inline-flex h-8 w-8 items-center justify-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] text-xs text-[var(--text-secondary)] transition-colors duration-150 ease-craft hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto sm:px-3"
@@ -329,4 +333,4 @@ export function HeaderBar({ isSidebarOpen, onToggleSidebar }: HeaderBarProps) {
       </div>
     </header>
   );
-}
+});

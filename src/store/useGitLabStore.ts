@@ -252,7 +252,7 @@ function applyResultToStore(
     ? [
         ...prev.undoStack.slice(-49),
         {
-          repoState: cloneRepoState(prev.repoState),
+          repoState: prev.repoState,
           terminalLength: prev.terminalEntries.length,
           commandHistoryLength: prev.commandHistory.length,
         },
@@ -329,7 +329,12 @@ function applyResultToStore(
           ? result.recognizedCommandId
           : s.selectedCommandId,
     };
-    persistCurrentPrefs({ ...s, ...updated });
+    if (
+      nextCompletedCommands !== s.completedCommands ||
+      nextCompletedDrills !== s.completedDrills
+    ) {
+      persistCurrentPrefs({ ...s, ...updated });
+    }
     return updated;
   });
 }

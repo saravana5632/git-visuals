@@ -1,11 +1,8 @@
-import { useEffect, useState } from 'react';
-import { MotionConfig } from 'framer-motion';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { domAnimation, LazyMotion, MotionConfig } from 'framer-motion';
 import { BookOpen, Layers, Terminal } from 'lucide-react';
 import { ConflictResolverModal } from './components/editors/ConflictResolverModal';
-import { FileInspectorModal } from './components/editors/FileInspectorModal';
 import { CommandExplainerPanel } from './components/explainer/CommandExplainerPanel';
-import { DangerConfirmModal } from './components/layout/DangerConfirmModal';
-import { GitVsGithubModal } from './components/layout/GitVsGithubModal';
 import { HeaderBar } from './components/layout/HeaderBar';
 import { LiveRegionAnnouncer } from './components/layout/LiveRegionAnnouncer';
 import { ChallengePanel } from './components/modes/ChallengePanel';
@@ -15,9 +12,30 @@ import { InteractiveTerminal } from './components/terminal/InteractiveTerminal';
 import { PipelineCanvas } from './components/visualizer/PipelineCanvas';
 import { useGitLabStore } from './store/useGitLabStore';
 
+const FileInspectorModal = lazy(() =>
+  import('./components/editors/FileInspectorModal').then((m) => ({
+    default: m.FileInspectorModal,
+  })),
+);
+const DangerConfirmModal = lazy(() =>
+  import('./components/layout/DangerConfirmModal').then((m) => ({
+    default: m.DangerConfirmModal,
+  })),
+);
+const GitVsGithubModal = lazy(() =>
+  import('./components/layout/GitVsGithubModal').then((m) => ({
+    default: m.GitVsGithubModal,
+  })),
+);
+
 export function App() {
   const mode = useGitLabStore((s) => s.mode);
   const theme = useGitLabStore((s) => s.theme);
+  const hasInspectedItem = useGitLabStore(
+    (s) => s.inspectedFilePath !== null || s.inspectedCommitId !== null,
+  );
+  const hasPendingConfirmation = useGitLabStore((s) => s.pendingConfirmation !== null);
+  const hasReferenceModal = useGitLabStore((s) => s.isGitVsGithubOpen || s.isGlossaryOpen);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [mobilePane, setMobilePane] = useState<'visualizer' | 'terminal' | 'guide'>('visualizer');
 
@@ -46,8 +64,9 @@ export function App() {
     );
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div className="flex h-screen flex-col overflow-hidden bg-[var(--bg-page)] text-[var(--text-primary)]">
+    <LazyMotion features={domAnimation}>
+      <MotionConfig reducedMotion="user">
+        <div className="flex h-screen flex-col overflow-hidden bg-[var(--bg-page)] text-[var(--text-primary)]">
         <LiveRegionAnnouncer />
         <HeaderBar
           isSidebarOpen={isSidebarOpen}
@@ -139,12 +158,15 @@ export function App() {
         </div>
 
         {/* Modals */}
-        <FileInspectorModal />
         <ConflictResolverModal />
-        <DangerConfirmModal />
-        <GitVsGithubModal />
-      </div>
-    </MotionConfig>
+        <Suspense fallback={null}>
+          {hasInspectedItem && <FileInspectorModal />}
+          {hasPendingConfirmation && <DangerConfirmModal />}
+          {hasReferenceModal && <GitVsGithubModal />}
+        </Suspense>
+        </div>
+      </MotionConfig>
+    </LazyMotion>
   );
 }
 

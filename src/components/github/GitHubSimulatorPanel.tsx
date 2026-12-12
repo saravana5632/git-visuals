@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Check, Cloud, GitFork, GitMerge, GitPullRequest, MessageSquarePlus } from 'lucide-react';
 import { useGitLabStore } from '../../store/useGitLabStore';
 
@@ -7,9 +7,11 @@ function formatPrStatus(status: string): string {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-export function GitHubSimulatorPanel() {
-  const repoState = useGitLabStore((s) => s.repoState);
-  const activeAnimation = useGitLabStore((s) => s.activeAnimation);
+export const GitHubSimulatorPanel = memo(function GitHubSimulatorPanel() {
+  const initialized = useGitLabStore((s) => s.repoState.initialized);
+  const repoName = useGitLabStore((s) => s.repoState.repoName);
+  const remotesMap = useGitLabStore((s) => s.repoState.remotes);
+  const isActive = useGitLabStore((s) => s.activeAnimation?.activeZones.includes('remote') ?? false);
   const performGitHubFork = useGitLabStore((s) => s.performGitHubFork);
   const performCreatePullRequest = useGitLabStore((s) => s.performCreatePullRequest);
   const performReviewPullRequest = useGitLabStore((s) => s.performReviewPullRequest);
@@ -20,11 +22,10 @@ export function GitHubSimulatorPanel() {
   const [prTitle, setPrTitle] = useState('');
   const [isCreatingPr, setIsCreatingPr] = useState(false);
 
-  const isActive = activeAnimation?.activeZones.includes('remote');
-  const remotes = Object.values(repoState.remotes);
-  const primaryRemote = repoState.remotes.upstream ?? repoState.remotes.origin;
+  const remotes = Object.values(remotesMap);
+  const primaryRemote = remotesMap.upstream ?? remotesMap.origin;
   const pullRequests = primaryRemote?.pullRequests ?? [];
-  const originBranches = Object.entries(repoState.remotes.origin?.branches ?? {});
+  const originBranches = Object.entries(remotesMap.origin?.branches ?? {});
   const featureBranchCandidate =
     originBranches.find(([name]) => name !== 'main')?.[0] ?? originBranches[0]?.[0] ?? '';
 
@@ -71,7 +72,7 @@ export function GitHubSimulatorPanel() {
           <p className="text-xs text-[var(--text-muted)]">
             No remote connected
           </p>
-          {repoState.initialized && (
+          {initialized && (
             <button
               type="button"
               onClick={() =>
@@ -86,10 +87,10 @@ export function GitHubSimulatorPanel() {
       ) : (
         <div className="mt-2.5 flex flex-1 flex-col gap-2.5">
           {/* Fork Upstream Action when upstream exists without personal fork */}
-          {repoState.remotes.upstream && !repoState.remotes.origin?.isFork && (
+          {remotesMap.upstream && !remotesMap.origin?.isFork && (
             <div className="rounded-xl border border-[var(--zone-remote-border)] bg-[var(--zone-remote-bg)] p-3">
               <p className="text-xs font-medium text-[var(--text-primary)]">
-                Upstream project: {repoState.remotes.upstream.owner}/{repoState.repoName}
+                Upstream project: {remotesMap.upstream.owner}/{repoName}
               </p>
               <p className="mt-1 text-xs text-[var(--text-secondary)]">
                 Fork before cloning or making changes.
@@ -142,7 +143,7 @@ export function GitHubSimulatorPanel() {
               </button>
             </div>
 
-            {repoState.remotes.origin && featureBranchCandidate && (
+            {remotesMap.origin && featureBranchCandidate && (
               <button
                 type="button"
                 onClick={() => setIsCreatingPr((v) => !v)}
@@ -313,4 +314,4 @@ export function GitHubSimulatorPanel() {
       )}
     </section>
   );
-}
+});

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import { ArrowRight, FastForward } from 'lucide-react';
 import {
   getActiveBranchName,
@@ -100,7 +100,7 @@ export function PipelineCanvas() {
 
         <AnimatePresence mode="wait">
           {activeAnimation && (
-            <motion.div
+            <m.div
               key={activeAnimation.id}
               initial={{ opacity: 0, y: -4 }}
               animate={{ opacity: 1, y: 0 }}
@@ -128,7 +128,7 @@ export function PipelineCanvas() {
                 <FastForward size={16} strokeWidth={1.5} aria-hidden="true" />
                 <span>Next</span>
               </button>
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
       </div>

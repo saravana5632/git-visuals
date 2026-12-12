@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
+import { memo, useMemo, useState } from 'react';
+import { m } from 'framer-motion';
 import { Eye, EyeOff, Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
 import { useGitLabStore } from '../../store/useGitLabStore';
 import { computeDagLayout } from '../../visualizer/dagLayout';
@@ -14,13 +14,13 @@ const LANE_COLORS = [
   'var(--zone-working)',
 ];
 
-export function CommitDagSvg() {
+export const CommitDagSvg = memo(function CommitDagSvg() {
   const repoState = useGitLabStore((s) => s.repoState);
   const showOrphanCommits = useGitLabStore((s) => s.showOrphanCommits);
   const setShowOrphanCommits = useGitLabStore((s) => s.setShowOrphanCommits);
   const setInspectedCommit = useGitLabStore((s) => s.setInspectedCommit);
   const inspectedCommitId = useGitLabStore((s) => s.inspectedCommitId);
-  const activeAnimation = useGitLabStore((s) => s.activeAnimation);
+  const activeCommitId = useGitLabStore((s) => s.activeAnimation?.commitId ?? null);
 
   const [zoom, setZoom] = useState(1);
 
@@ -33,6 +33,19 @@ export function CommitDagSvg() {
   const showZoomControls = layout.nodes.length >= 3 || zoom !== 1;
   const showControls = hasOrphans || showZoomControls;
 
+  const { effectiveWidth, effectiveHeight } = useMemo(() => {
+    if (layout.nodes.length === 0) {
+      return { effectiveWidth: layout.width, effectiveHeight: layout.height };
+    }
+    const maxLabelX = Math.max(
+      ...layout.nodes.map((node) => Math.max(node.x + 16, layout.laneCount * 26 + 24)),
+    );
+    return {
+      effectiveWidth: Math.max(layout.width, maxLabelX + 184),
+      effectiveHeight: layout.height + (showControls ? 28 : 8),
+    };
+  }, [layout, showControls]);
+
   if (layout.nodes.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border-hairline)] px-4 py-6 text-center">
@@ -40,12 +53,6 @@ export function CommitDagSvg() {
       </div>
     );
   }
-
-  const maxLabelX = Math.max(
-    ...layout.nodes.map((node) => Math.max(node.x + 16, layout.laneCount * 26 + 24)),
-  );
-  const effectiveWidth = Math.max(layout.width, maxLabelX + 184);
-  const effectiveHeight = layout.height + (showControls ? 28 : 8);
 
   return (
     <div className="relative flex flex-1 flex-col">
@@ -60,7 +67,7 @@ export function CommitDagSvg() {
         >
           {/* Edges */}
           {layout.edges.map((edge) => (
-            <motion.path
+            <m.path
               key={edge.id}
               d={edge.path}
               fill="none"
@@ -78,12 +85,12 @@ export function CommitDagSvg() {
           {layout.nodes.map((node) => {
             const laneColor = LANE_COLORS[node.lane % LANE_COLORS.length];
             const isSelected = inspectedCommitId === node.commit.id;
-            const isHighlighted = activeAnimation?.commitId === node.commit.id;
+            const isHighlighted = activeCommitId === node.commit.id;
             const labelX = Math.max(node.x + 16, layout.laneCount * 26 + 24);
             const pillWidth = Math.max(168, effectiveWidth - labelX - 8);
 
             return (
-              <motion.g
+              <m.g
                 key={node.commit.id}
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: node.isOrphaned ? 0.48 : 1, y: 0 }}
@@ -159,7 +166,7 @@ export function CommitDagSvg() {
                     </p>
                   </div>
                 </foreignObject>
-              </motion.g>
+              </m.g>
             );
           })}
         </svg>
@@ -214,4 +221,4 @@ export function CommitDagSvg() {
       )}
     </div>
   );
-}
+});
